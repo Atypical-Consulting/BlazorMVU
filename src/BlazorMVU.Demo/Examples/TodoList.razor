@@ -1,0 +1,43 @@
+@inherits MvuComponent<TodoList.Model, TodoList.Msg>
+
+<form class="flex gap-2" @onsubmit="@(() => Dispatch(new Msg.Add()))" @onsubmit:preventDefault>
+  <TextField Class="flex-1" Placeholder="What needs doing?" Immediate="true" Value="@State.Draft"
+             ValueChanged="@((string? v) => Dispatch(new Msg.DraftChanged(v ?? "")))"
+             UserAttributes="@(new Dictionary<string, object> { ["aria-label"] = "New task" })" />
+  <Button ButtonType="ButtonType.Submit" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Disabled="@(!State.CanAdd)">Add</Button>
+</form>
+
+<div role="tablist" class="tabs tabs-box tabs-sm my-4 w-fit">
+  @foreach (var filter in Enum.GetValues<Filter>())
+  {
+    <button role="tab" class="tab @(State.Filter == filter ? "tab-active" : "")" aria-selected="@(State.Filter == filter)"
+            @onclick="@(() => Dispatch(new Msg.SetFilter(filter)))">@filter</button>
+  }
+</div>
+
+@if (State.Visible.Count == 0)
+{
+  <p class="text-base-content/60 text-sm py-6 text-center">Nothing here.</p>
+}
+else
+{
+  <ul class="list bg-base-200 rounded-box">
+    @foreach (var todo in State.Visible)
+    {
+      <li class="list-row items-center todo-item" @key="todo.Id">
+        <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" checked="@todo.Done"
+               aria-label="@($"Mark '{todo.Text}' as {(todo.Done ? "not done" : "done")}")"
+               @onchange="@(() => Dispatch(new Msg.Toggle(todo.Id)))" />
+        <span class="@(todo.Done ? "line-through text-base-content/50" : "")">@todo.Text</span>
+        <IconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Title="@($"Delete '{todo.Text}'")"
+                    OnClick="@(() => Dispatch(new Msg.Delete(todo.Id)))" />
+      </li>
+    }
+  </ul>
+}
+
+<div class="mt-3 flex items-center justify-between text-sm text-base-content/70">
+  <span>@State.Remaining left</span>
+  <Button Variant="Variant.Text" Size="Size.Small" Disabled="@(State.Remaining == State.Todos.Count)"
+          OnClick="@(() => Dispatch(new Msg.ClearDone()))">Clear done</Button>
+</div>

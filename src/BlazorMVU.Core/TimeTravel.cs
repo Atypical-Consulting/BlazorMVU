@@ -95,18 +95,13 @@ public class TimeTravelDebugger<TModel, TMsg>
     }
 
     /// <summary>
-    /// Records a new state after a message dispatch.
-    /// Returns true if the state was recorded, false if paused.
+    /// Records a new state after a message dispatch. Dispatching while viewing a past state
+    /// branches from it: the states after it are discarded and recording resumes.
     /// </summary>
-    public bool RecordState(TModel state, TMsg message)
+    public void RecordState(TModel state, TMsg message)
     {
-        if (_isPaused)
-        {
-            return false;
-        }
+        _isPaused = false;
 
-        // If we've gone back in time and then dispatch a new message,
-        // we truncate the future history
         if (_currentIndex < _history.Count - 1)
         {
             _history.RemoveRange(_currentIndex + 1, _history.Count - _currentIndex - 1);
@@ -122,7 +117,6 @@ public class TimeTravelDebugger<TModel, TMsg>
 
         _currentIndex = _history.Count - 1;
         OnHistoryChanged?.Invoke(this);
-        return true;
     }
 
     /// <summary>

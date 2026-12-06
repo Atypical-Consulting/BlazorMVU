@@ -1,22 +1,27 @@
 <Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
 
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <DetailedErrors>enable</DetailedErrors>
-    <RunAOTCompilation Condition="'$(Configuration)' == 'Release'">true</RunAOTCompilation>
+    <!-- AOT only when publishing, so builds and tests need no wasm-tools workload -->
+    <RunAOTCompilation Condition="'$(_IsPublishing)' == 'true'">true</RunAOTCompilation>
     <GHPages>true</GHPages>
+    <!-- DaisyBlazor compiles Styles/main.css to wwwroot/css/app.css with the Tailwind standalone CLI (no Node) -->
+    <DaisyBlazorBuildCss>true</DaisyBlazorBuildCss>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.0" PrivateAssets="all" />
-    <PackageReference Include="PublishSPAforGitHubPages.Build" Version="3.0.3" />
+    <PackageReference Include="DaisyBlazor.Components" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
+    <PackageReference Include="PublishSPAforGitHubPages.Build" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\BlazorMVU.Core\BlazorMVU.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The example sources are shown next to each live example -->
+    <EmbeddedResource Include="Examples\*.razor;Examples\*.razor.cs" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

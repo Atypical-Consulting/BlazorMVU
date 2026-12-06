@@ -1,0 +1,60 @@
+@inherits MvuComponent<TimeTravel.Model, TimeTravel.Msg>
+
+<div class="flex flex-col gap-4">
+  <div class="flex flex-wrap items-center gap-2">
+    @foreach (var color in Palette)
+    {
+      <button class="size-7 rounded-full border-2 @(State.Color == color ? "border-base-content scale-110" : "border-transparent") transition-transform"
+              style="background:@color" aria-label="@($"Pick {color}")" aria-pressed="@(State.Color == color)"
+              @onclick="@(() => Dispatch(new Msg.PickColor(color)))"></button>
+    }
+    <Button Class="ml-auto" Size="Size.Small" Variant="Variant.Text" Disabled="@(State.Cells.Count == 0)" OnClick="@(() => Dispatch(new Msg.Clear()))">Clear</Button>
+  </div>
+
+  <div class="grid grid-cols-10 gap-1 w-full max-w-sm mx-auto" role="grid" aria-label="Pixel canvas">
+    @for (var i = 0; i < GridSize * GridSize; i++)
+    {
+      var cell = i;
+      <button class="aspect-square rounded-sm border border-base-300" role="gridcell"
+              style="background:@(State.Cells.TryGetValue(cell, out var c) ? c : "transparent")"
+              aria-label="@($"Cell {cell % GridSize + 1}, {cell / GridSize + 1}")"
+              @onclick="@(() => Dispatch(new Msg.Paint(cell)))"></button>
+    }
+  </div>
+
+  @if (Debugger is { } debugger)
+  {
+    <section class="rounded-box bg-base-200 p-4" aria-label="Time travel">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="font-semibold flex items-center gap-2"><Icon Name="@Icons.Material.Filled.History" Size="Size.Small" /> History</h3>
+        @if (debugger.IsPaused)
+        {
+          <span class="badge badge-warning">Viewing the past</span>
+        }
+        else
+        {
+          <span class="badge badge-ghost">Live</span>
+        }
+      </div>
+
+      <input type="range" class="range range-primary range-sm" min="0" max="@(debugger.History.Count - 1)" value="@debugger.CurrentIndex"
+             aria-label="Position in history" @oninput="@(e => TravelTo(int.Parse(e.Value?.ToString() ?? "0")))" />
+      <div class="flex justify-between text-xs text-base-content/60 mt-1">
+        <span>Start</span>
+        <span>State @(debugger.CurrentIndex + 1) of @debugger.History.Count</span>
+        <span>Now</span>
+      </div>
+
+      <div class="flex gap-2 mt-3">
+        <Button Size="Size.Small" StartIcon="@Icons.Material.Filled.Undo" Disabled="@(!debugger.CanGoBack)" OnClick="@(() => TravelTo(debugger.CurrentIndex - 1))">Back</Button>
+        <Button Size="Size.Small" StartIcon="@Icons.Material.Filled.Redo" Disabled="@(!debugger.CanGoForward)" OnClick="@(() => TravelTo(debugger.CurrentIndex + 1))">Forward</Button>
+        <Button Size="Size.Small" Color="Color.Primary" Disabled="@(!debugger.IsPaused)" OnClick="@ResumeTimeTravel">Continue from here</Button>
+      </div>
+
+      <p class="text-xs text-base-content/60 mt-3">
+        Last message: <code>@(debugger.History[debugger.CurrentIndex].Message?.ToString() ?? "(initial state)")</code>.
+        Painting while viewing the past discards the states after it.
+      </p>
+    </section>
+  }
+</div>

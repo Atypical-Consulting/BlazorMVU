@@ -1,417 +1,411 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 
 namespace BlazorMVU;
 
 /// <summary>
-/// Base class for MVU (Model-View-Update) components in Blazor.
-/// Provides the core MVU pattern with support for commands, subscriptions,
-/// middleware, and time-travel debugging.
+/// Opt-in persistence of the model across prerendering, so an interactive render resumes from the
+/// prerendered state instead of running <c>InitWithCmd</c> (and its commands) a second time.
 /// </summary>
-/// <typeparam name="TModel">The type of the component's state model.</typeparam>
-/// <typeparam name="TMsg">The type of messages that can be dispatched.</typeparam>
+/// <param name="Key">Unique key of this component's state on the page.</param>
+/// <param name="TypeInfo">JSON metadata for the model, from a <c>JsonSerializerContext</c>.</param>
+public sealed record PrerenderState<TModel>(string Key, JsonTypeInfo<TModel> TypeInfo);
+
+/// <summary>
+/// Base class for a Blazor component written in the Model-View-Update (Elm) style.
+/// </summary>
+/// <remarks>
+/// <list type="bullet">
+/// <item>Override <see cref="Init"/> and <see cref="Update"/>, or their <c>WithCmd</c> versions to request side effects.</item>
+/// <item>Every update runs on the renderer's dispatcher, one message at a time, whatever thread the message came from.</item>
+/// <item>An exception thrown by <c>Update</c>, a middleware or a command reaches the nearest <c>ErrorBoundary</c>.</item>
+/// <item>The component re-renders only when the model changed.</item>
+/// </list>
+/// </remarks>
+/// <typeparam name="TModel">The type of the component's state.</typeparam>
+/// <typeparam name="TMsg">The type of messages it handles.</typeparam>
 public abstract class MvuComponent<TModel, TMsg> : ComponentBase, IAsyncDisposable
     where TModel : notnull
 {
-    private readonly List<IDisposable> _subscriptionDisposables = [];
     private readonly List<MvuMiddleware<TModel, TMsg>> _middlewares = [];
-    private CancellationTokenSource _cts = new();
-    private TimeTravelDebugger<TModel, TMsg>? _debugger;
+    private readonly Dictionary<string, ActiveSub> _subscriptions = [];
+    private readonly CancellationTokenSource _cts = new();
+    private Task<IJSObjectReference>? _jsModule;
+    private PersistingComponentStateSubscription? _prerenderSubscription;
+    private bool _rendered;
     private bool _disposed;
 
-    /// <summary>
-    /// Gets or sets the current state of the component.
-    /// </summary>
-    public required TModel State { get; set; }
+    [Inject] private IServiceProvider Services { get; set; } = default!;
 
-    /// <summary>
-    /// Gets the time-travel debugger for this component.
-    /// Only available when time-travel debugging is enabled.
-    /// </summary>
-    public TimeTravelDebugger<TModel, TMsg>? Debugger => _debugger;
+    /// <summary>The current state. It changes only through <see cref="Dispatch"/> and time travel.</summary>
+    public TModel State { get; private set; } = default!;
 
-    /// <summary>
-    /// Gets or sets whether time-travel debugging is enabled.
-    /// </summary>
+    /// <summary>The time-travel debugger, when <see cref="EnableTimeTravel"/> is set.</summary>
+    public TimeTravelDebugger<TModel, TMsg>? Debugger { get; private set; }
+
+    /// <summary>Records every state for time-travel debugging. Read once, at initialization.</summary>
     [Parameter]
     public bool EnableTimeTravel { get; set; }
 
-    /// <summary>
-    /// Gets or sets the maximum history size for time-travel debugging.
-    /// </summary>
+    /// <summary>Maximum number of states kept by the time-travel debugger.</summary>
     [Parameter]
     public int TimeTravelMaxHistory { get; set; } = 100;
 
-    /// <summary>
-    /// Initializes the model with its initial state.
-    /// </summary>
-    /// <returns>The initial model state.</returns>
-    protected abstract TModel Init();
+    /// <summary>Clock for timer subscriptions. Resolved from DI, else the system clock.</summary>
+    protected TimeProvider Time => field ??= Services.GetService<TimeProvider>() ?? TimeProvider.System;
 
-    /// <summary>
-    /// Initializes the model and returns an optional command to execute.
-    /// Override this instead of Init() when you need to execute commands on initialization.
-    /// </summary>
-    /// <returns>A tuple of the initial model and command to execute.</returns>
-    protected virtual (TModel Model, Cmd<TMsg> Cmd) InitWithCmd()
-        => (Init(), Cmd.None<TMsg>());
+    /// <summary>Returns the initial state. Override this or <see cref="InitWithCmd"/>.</summary>
+    protected virtual TModel Init() =>
+        throw new NotImplementedException($"{GetType().Name} must override Init() or InitWithCmd().");
 
-    /// <summary>
-    /// Updates the model based on a message.
-    /// </summary>
-    /// <param name="msg">The message to process.</param>
-    /// <param name="model">The current model state.</param>
-    /// <returns>The new model state.</returns>
-    protected abstract TModel Update(TMsg msg, TModel model);
+    /// <summary>Returns the initial state and the commands to run once it is set.</summary>
+    protected virtual (TModel Model, Cmd<TMsg> Cmd) InitWithCmd() => (Init(), Cmd.None<TMsg>());
 
-    /// <summary>
-    /// Updates the model based on a message and returns an optional command.
-    /// Override this instead of Update() when you need to execute commands.
-    /// </summary>
-    /// <param name="msg">The message to process.</param>
-    /// <param name="model">The current model state.</param>
-    /// <returns>A tuple of the new model state and command to execute.</returns>
-    protected virtual (TModel Model, Cmd<TMsg> Cmd) UpdateWithCmd(TMsg msg, TModel model)
-        => (Update(msg, model), Cmd.None<TMsg>());
+    /// <summary>Returns the state after <paramref name="msg"/>. Keep it pure. Override this or <see cref="UpdateWithCmd"/>.</summary>
+    protected virtual TModel Update(TMsg msg, TModel model) =>
+        throw new NotImplementedException($"{GetType().Name} must override Update() or UpdateWithCmd().");
 
-    /// <summary>
-    /// Returns the subscriptions for this component based on the current model.
-    /// Override this to set up subscriptions (timers, events, etc.).
-    /// </summary>
-    /// <param name="model">The current model state.</param>
-    /// <returns>The subscriptions to activate.</returns>
+    /// <summary>Returns the state after <paramref name="msg"/> and the commands to run once it is set.</summary>
+    protected virtual (TModel Model, Cmd<TMsg> Cmd) UpdateWithCmd(TMsg msg, TModel model) =>
+        (Update(msg, model), Cmd.None<TMsg>());
+
+    /// <summary>Returns the event sources to listen to in state <paramref name="model"/>.</summary>
     protected virtual Sub<TMsg> Subscriptions(TModel model) => Sub.None<TMsg>();
 
+    /// <summary>Opt in to <see cref="PrerenderState{TModel}"/> to carry the model across prerendering.</summary>
+    protected virtual PrerenderState<TModel>? PersistPrerenderedState => null;
+
     /// <summary>
-    /// Dispatches a message to update the component state.
+    /// Sends a message to <see cref="Update"/>. Safe to call from any thread: the update is
+    /// marshalled to the renderer's dispatcher.
     /// </summary>
-    /// <param name="msg">The message to dispatch.</param>
-    protected virtual void Dispatch(TMsg msg)
+    protected void Dispatch(TMsg msg)
     {
         if (_disposed) return;
-
-        var previousModel = State;
-        var context = new DispatchContext<TModel, TMsg>(msg, State, previousModel);
-
-        // Run middleware pipeline
-        _ = RunMiddlewarePipelineAsync(context, () =>
-        {
-            // Core update logic
-            var (newModel, cmd) = UpdateWithCmd(msg, State);
-            State = newModel;
-
-            // Record to debugger if enabled
-            _debugger?.RecordState(State, msg);
-
-            // Re-render
-            StateHasChanged();
-
-            // Execute commands
-            _ = ExecuteCommandAsync(cmd);
-
-            // Update subscriptions if model changed
-            if (!EqualityComparer<TModel>.Default.Equals(previousModel, State))
-            {
-                UpdateSubscriptions();
-            }
-
-            return Task.CompletedTask;
-        });
+        _ = InvokeAsync(() => RunPipelineAsync(msg));
     }
 
-    /// <summary>
-    /// Dispatches a message asynchronously.
-    /// </summary>
-    /// <param name="msg">The message to dispatch.</param>
-    protected Task DispatchAsync(TMsg msg)
-    {
-        Dispatch(msg);
-        return Task.CompletedTask;
-    }
-
-    /// <summary>
-    /// Adds middleware to the dispatch pipeline.
-    /// Call this in OnInitialized before base.OnInitialized().
-    /// </summary>
-    protected void UseMiddleware(MvuMiddleware<TModel, TMsg> middleware)
-    {
-        _middlewares.Add(middleware);
-    }
-
-    /// <summary>
-    /// Adds multiple middleware to the dispatch pipeline.
-    /// </summary>
-    protected void UseMiddleware(params MvuMiddleware<TModel, TMsg>[] middlewares)
-    {
-        _middlewares.AddRange(middlewares);
-    }
+    /// <summary>Adds middleware to the dispatch pipeline. Call it before <c>base.OnInitialized()</c>.</summary>
+    protected void UseMiddleware(params MvuMiddleware<TModel, TMsg>[] middlewares) => _middlewares.AddRange(middlewares);
 
     /// <inheritdoc/>
     protected override void OnInitialized()
     {
-        // Initialize debugger if enabled
         if (EnableTimeTravel)
         {
-            _debugger = new TimeTravelDebugger<TModel, TMsg>(TimeTravelMaxHistory);
+            Debugger = new TimeTravelDebugger<TModel, TMsg>(TimeTravelMaxHistory);
         }
 
-        // Initialize model
-        var (model, cmd) = InitWithCmd();
-        State = model;
+        Cmd<TMsg> cmd;
+        if (TryRestorePrerenderedState(out var restored))
+        {
+            State = restored;
+            cmd = Cmd.None<TMsg>(); // the prerender already ran the init commands
+        }
+        else
+        {
+            (State, cmd) = InitWithCmd();
+        }
 
-        // Record initial state
-        _debugger?.RecordInitialState(State);
-
-        // Execute initial command
-        _ = ExecuteCommandAsync(cmd);
-
-        // Set up subscriptions
-        UpdateSubscriptions();
+        Debugger?.RecordInitialState(State);
+        RefreshSubscriptions();
+        RunCommand(cmd);
     }
 
-    /// <summary>
-    /// Restores the state from the time-travel debugger.
-    /// Call this after navigating through history.
-    /// </summary>
-    protected void RestoreFromDebugger()
+    /// <inheritdoc/>
+    protected override void OnAfterRender(bool firstRender)
     {
-        if (_debugger is { CurrentIndex: >= 0 } debugger
-            && debugger.CurrentIndex < debugger.History.Count)
+        if (firstRender)
         {
-            State = debugger.History[debugger.CurrentIndex].State;
+            _rendered = true;
+            RefreshSubscriptions(); // browser subscriptions need JS interop, available from now on
+        }
+    }
+
+    /// <summary>Shows the recorded state at <paramref name="index"/>. External events are paused until a new message is dispatched or <see cref="ResumeTimeTravel"/> is called.</summary>
+    public void TravelTo(int index)
+    {
+        if (Debugger is not { } debugger || index < 0 || index >= debugger.History.Count) return;
+        debugger.GoTo(index);
+        State = debugger.History[index].State;
+        RefreshSubscriptions();
+        StateHasChanged();
+    }
+
+    /// <summary>Continues from the state on screen, discarding the states after it.</summary>
+    public void ResumeTimeTravel()
+    {
+        if (Debugger is not { IsPaused: true }) return;
+        Debugger.Resume();
+        RefreshSubscriptions();
+        StateHasChanged();
+    }
+
+    private async Task RunPipelineAsync(TMsg msg)
+    {
+        try
+        {
+            var context = new DispatchContext<TModel, TMsg>(msg, State);
+            await Middleware.Run(_middlewares, 0, context, () => InvokeAsync(() => Commit(context)));
+        }
+        catch (Exception ex)
+        {
+            await ReportAsync(ex);
+        }
+    }
+
+    private void Commit(DispatchContext<TModel, TMsg> context)
+    {
+        if (_disposed) return;
+
+        var previous = State;
+        var (model, cmd) = UpdateWithCmd(context.Message, previous);
+
+        context.PreviousModel = previous;
+        context.NewModel = model;
+        context.Updated = true;
+
+        var wasPaused = Debugger?.IsPaused == true;
+        State = model;
+        Debugger?.RecordState(model, context.Message);
+
+        if (wasPaused || !EqualityComparer<TModel>.Default.Equals(previous, model))
+        {
+            RefreshSubscriptions();
             StateHasChanged();
         }
+
+        RunCommand(cmd);
     }
 
-    private async Task RunMiddlewarePipelineAsync(
-        DispatchContext<TModel, TMsg> context,
-        Func<Task> core)
-    {
-        if (_middlewares.Count == 0)
-        {
-            await core();
-            return;
-        }
-
-        async Task RunPipeline(int index)
-        {
-            if (index >= _middlewares.Count)
-            {
-                await core();
-            }
-            else
-            {
-                await _middlewares[index](context, () => RunPipeline(index + 1));
-            }
-        }
-
-        await RunPipeline(0);
-    }
-
-    private async Task ExecuteCommandAsync(Cmd<TMsg> cmd)
+    private void RunCommand(Cmd<TMsg> cmd)
     {
         switch (cmd)
         {
             case Cmd<TMsg>.None:
-                break;
-
+                return;
             case Cmd<TMsg>.Batch batch:
-                foreach (var c in batch.Commands)
-                {
-                    await ExecuteCommandAsync(c);
-                }
-                break;
-
+                foreach (var c in batch.Commands) RunCommand(c);
+                return;
             case Cmd<TMsg>.OfMsg ofMsg:
                 Dispatch(ofMsg.Message);
-                break;
-
+                return;
             case Cmd<TMsg>.OfFunc ofFunc:
                 Dispatch(ofFunc.Func());
-                break;
-
-            case Cmd<TMsg>.OfTask ofTask:
-                try
-                {
-                    var result = await ofTask.Task(_cts.Token);
-                    Dispatch(result);
-                }
-                catch (OperationCanceledException)
-                {
-                    // Cancelled, don't dispatch
-                }
-                break;
-
-            case Cmd<TMsg>.OfTaskUnit ofTaskUnit:
-                try
-                {
-                    await ofTaskUnit.Task(_cts.Token);
-                }
-                catch (OperationCanceledException)
-                {
-                    // Cancelled
-                }
-                break;
-
+                return;
             case Cmd<TMsg>.OfEffect ofEffect:
                 ofEffect.Effect();
-                break;
-
-            case Cmd<TMsg>.Delay delay:
-                _ = Task.Run(async () =>
-                {
-                    try
-                    {
-                        await Task.Delay(delay.Duration, _cts.Token);
-                        await ExecuteCommandAsync(delay.Command);
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        // Cancelled
-                    }
-                }, _cts.Token);
-                break;
+                return;
+            default:
+                _ = RunAsyncCommand(cmd);
+                return;
         }
     }
 
-    private void UpdateSubscriptions()
+    private async Task RunAsyncCommand(Cmd<TMsg> cmd)
     {
-        // Dispose existing subscriptions
-        foreach (var disposable in _subscriptionDisposables)
+        var ct = _cts.Token;
+        try
         {
-            disposable.Dispose();
+            switch (cmd)
+            {
+                case Cmd<TMsg>.OfTask ofTask:
+                    Dispatch(await ofTask.Task(ct));
+                    break;
+                case Cmd<TMsg>.OfTaskOption ofTaskOption:
+                    if (await ofTaskOption.Task(ct) is { } msg) Dispatch(msg);
+                    break;
+                case Cmd<TMsg>.OfTaskUnit ofTaskUnit:
+                    await ofTaskUnit.Task(ct);
+                    break;
+                case Cmd<TMsg>.Delay delay:
+                    await Task.Delay(delay.Duration, Time, ct);
+                    await InvokeAsync(() => RunCommand(delay.Command));
+                    break;
+            }
         }
-        _subscriptionDisposables.Clear();
-
-        // Set up new subscriptions
-        var subs = Subscriptions(State);
-        SetupSubscription(subs);
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // The component was disposed.
+        }
+        catch (Exception ex)
+        {
+            await ReportAsync(ex);
+        }
     }
 
-    private void SetupSubscription(Sub<TMsg> sub)
+    private void RefreshSubscriptions()
     {
+        // Subscriptions are paused while time travel shows a past state.
+        var wanted = Debugger?.IsPaused == true
+            ? []
+            : Subscriptions(State).Flatten().ToList();
+
+        var keys = new HashSet<string>();
+        foreach (var sub in wanted)
+        {
+            var key = sub.Key;
+            for (var n = 2; !keys.Add(key); n++) key = $"{sub.Key}#{n}";
+
+            if (_subscriptions.TryGetValue(key, out var active))
+            {
+                active.Current = sub; // keep it running, with the latest message mapping
+            }
+            else if (sub.BrowserEvent is null || _rendered)
+            {
+                _subscriptions[key] = Start(sub);
+            }
+            else
+            {
+                keys.Remove(key); // started after the first render
+            }
+        }
+
+        foreach (var key in _subscriptions.Keys.Where(k => !keys.Contains(k)).ToList())
+        {
+            _subscriptions[key].Dispose();
+            _subscriptions.Remove(key);
+        }
+    }
+
+    private ActiveSub Start(Sub<TMsg> sub)
+    {
+        var active = new ActiveSub(sub);
+
         switch (sub)
         {
-            case Sub<TMsg>.None:
-                break;
-
-            case Sub<TMsg>.Batch batch:
-                foreach (var s in batch.Subscriptions)
-                {
-                    SetupSubscription(s);
-                }
-                break;
-
             case Sub<TMsg>.Timer timer:
-                var timerDisposable = new System.Timers.Timer(timer.Interval.TotalMilliseconds);
-                timerDisposable.Elapsed += (_, _) =>
-                {
-                    var msg = timer.ToMsg(DateTime.UtcNow);
-                    InvokeAsync(() => Dispatch(msg));
-                };
-                timerDisposable.AutoReset = true;
-                timerDisposable.Start();
-                _subscriptionDisposables.Add(timerDisposable);
+                active.Handle = Time.CreateTimer(
+                    _ => { if (active.Current is Sub<TMsg>.Timer t) Dispatch(t.ToMsg(Time.GetUtcNow())); },
+                    null, timer.Interval, timer.Interval);
                 break;
 
             case Sub<TMsg>.Timeout timeout:
-                var timeoutCts = new CancellationTokenSource();
-                _ = Task.Run(async () =>
-                {
-                    try
-                    {
-                        await Task.Delay(timeout.Delay, timeoutCts.Token);
-                        await InvokeAsync(() => Dispatch(timeout.Message));
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        // Cancelled
-                    }
-                }, timeoutCts.Token);
-                _subscriptionDisposables.Add(new CancellationDisposable(timeoutCts));
+                active.Handle = Time.CreateTimer(
+                    _ => { if (active.Current is Sub<TMsg>.Timeout t) Dispatch(t.Message); },
+                    null, timeout.Delay, System.Threading.Timeout.InfiniteTimeSpan);
                 break;
 
             case Sub<TMsg>.Custom custom:
-                var customDisposable = custom.Subscribe(
-                    msg => InvokeAsync(() => Dispatch(msg)),
-                    _cts.Token);
-                _subscriptionDisposables.Add(customDisposable);
+                active.Handle = custom.Subscribe(Dispatch, _cts.Token);
                 break;
 
-            // Browser event subscriptions would require JS interop
-            // These are documented but implementation depends on the specific use case
-            case Sub<TMsg>.OnWindowResize:
-            case Sub<TMsg>.OnKeyDown:
-            case Sub<TMsg>.OnKeyUp:
-            case Sub<TMsg>.OnMouseMove:
-            case Sub<TMsg>.OnVisibilityChange:
-            case Sub<TMsg>.OnOnlineStatusChange:
-                // These require JS interop setup - see documentation
+            case { BrowserEvent: { } kind }:
+                _jsModule ??= ImportModuleAsync();
+                var browser = new BrowserSubscription(_jsModule, kind, args => OnBrowserEvent(active, args));
+                active.Handle = browser;
+                _ = ObserveAsync(browser.Attached);
                 break;
+        }
+
+        return active;
+    }
+
+    private async Task<IJSObjectReference> ImportModuleAsync()
+    {
+        try
+        {
+            return await Services.GetRequiredService<IJSRuntime>()
+                .InvokeAsync<IJSObjectReference>("import", BrowserSubscription.ModulePath);
+        }
+        catch (JSException ex)
+        {
+            throw new InvalidOperationException(
+                $"BlazorMVU could not load {BrowserSubscription.ModulePath}, needed by browser subscriptions.", ex);
         }
     }
 
-    /// <inheritdoc/>
-    public virtual async ValueTask DisposeAsync()
+    private void OnBrowserEvent(ActiveSub active, object[] args)
+    {
+        var msg = active.Current switch
+        {
+            Sub<TMsg>.OnKeyDown s => s.ToMsg((string)args[0]),
+            Sub<TMsg>.OnKeyUp s => s.ToMsg((string)args[0]),
+            Sub<TMsg>.OnWindowResize s => s.ToMsg((int)(double)args[0], (int)(double)args[1]),
+            Sub<TMsg>.OnMouseMove s => s.ToMsg((double)args[0], (double)args[1]),
+            Sub<TMsg>.OnVisibilityChange s => s.ToMsg((bool)args[0]),
+            Sub<TMsg>.OnOnlineStatusChange s => s.ToMsg((bool)args[0]),
+            _ => default
+        };
+
+        if (msg is not null) Dispatch(msg);
+    }
+
+    private async Task ObserveAsync(Task task)
+    {
+        try
+        {
+            await task;
+        }
+        catch (Exception ex)
+        {
+            await ReportAsync(ex);
+        }
+    }
+
+    private async Task ReportAsync(Exception ex)
     {
         if (_disposed) return;
-        _disposed = true;
-
-        // Cancel all operations
-        await _cts.CancelAsync();
-        _cts.Dispose();
-
-        // Dispose all subscriptions
-        foreach (var disposable in _subscriptionDisposables)
+        try
         {
-            disposable.Dispose();
+            await InvokeAsync(() => DispatchExceptionAsync(ex));
         }
-        _subscriptionDisposables.Clear();
-
-        GC.SuppressFinalize(this);
+        catch (ObjectDisposedException)
+        {
+            // The renderer is gone.
+        }
     }
 
-    private sealed class CancellationDisposable(CancellationTokenSource cts) : IDisposable
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Only a string is persisted; the model is serialized with its JsonTypeInfo.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Only a string is persisted; the model is serialized with its JsonTypeInfo.")]
+    private bool TryRestorePrerenderedState(out TModel model)
     {
-        public void Dispose() => cts.Cancel();
-    }
-}
+        model = default!;
+        if (PersistPrerenderedState is not { } options
+            || Services.GetService<PersistentComponentState>() is not { } store)
+        {
+            return false;
+        }
 
-/// <summary>
-/// A simpler MVU component base class without command support.
-/// Use this for components that don't need side effects management.
-/// </summary>
-/// <typeparam name="TModel">The type of the component's state model.</typeparam>
-/// <typeparam name="TMsg">The type of messages that can be dispatched.</typeparam>
-public abstract class SimpleMvuComponent<TModel, TMsg> : ComponentBase
-    where TModel : notnull
-{
-    /// <summary>
-    /// Gets or sets the current state of the component.
-    /// </summary>
-    public required TModel State { get; set; }
+        _prerenderSubscription = store.RegisterOnPersisting(() =>
+        {
+            store.PersistAsJson(options.Key, JsonSerializer.Serialize(State, options.TypeInfo));
+            return Task.CompletedTask;
+        });
 
-    /// <summary>
-    /// Initializes the model with its initial state.
-    /// </summary>
-    protected abstract TModel Init();
+        if (store.TryTakeFromJson<string>(options.Key, out var json) && json is not null
+            && JsonSerializer.Deserialize(json, options.TypeInfo) is { } restored)
+        {
+            model = restored;
+            return true;
+        }
 
-    /// <summary>
-    /// Updates the model based on a message.
-    /// </summary>
-    protected abstract TModel Update(TMsg msg, TModel model);
-
-    /// <summary>
-    /// Dispatches a message to update the component state.
-    /// </summary>
-    protected virtual void Dispatch(TMsg msg)
-    {
-        State = Update(msg, State);
-        StateHasChanged();
+        return false;
     }
 
     /// <inheritdoc/>
-    protected override void OnInitialized()
+    public virtual ValueTask DisposeAsync()
     {
-        State = Init();
+        if (_disposed) return ValueTask.CompletedTask;
+        _disposed = true;
+
+        _cts.Cancel();
+        foreach (var active in _subscriptions.Values) active.Dispose();
+        _subscriptions.Clear();
+        _prerenderSubscription?.Dispose();
+
+        GC.SuppressFinalize(this);
+        return ValueTask.CompletedTask;
+    }
+
+    private sealed class ActiveSub(Sub<TMsg> current) : IDisposable
+    {
+        public Sub<TMsg> Current { get; set; } = current;
+        public IDisposable? Handle { get; set; }
+        public void Dispose() => Handle?.Dispose();
     }
 }
