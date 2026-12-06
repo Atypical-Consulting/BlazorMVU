@@ -1,13 +1,16 @@
 name: Release
 
 # Push a vX.Y.Z tag to publish BlazorMVU and BlazorMVU.Templates to NuGet.org.
-# Needs the NUGET_API_KEY repository secret.
+# Uses NuGet Trusted Publishing: no stored API key. GitHub's OIDC token is exchanged for a
+# short-lived key. Needs a trusted publishing policy on nuget.org for this repository and
+# workflow (release.yml), and the NUGET_USER secret set to the nuget.org profile name.
 on:
   push:
     tags: ['v*']
 
 permissions:
   contents: read
+  id-token: write # OIDC token for NuGet Trusted Publishing
 
 jobs:
   publish:
@@ -24,5 +27,11 @@ jobs:
       - name: Test and pack
         run: dotnet run build.cs -- test pack
 
+      - name: NuGet login (OIDC)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
       - name: Push to NuGet.org
-        run: dotnet nuget push "artifacts/*.nupkg" --api-key "${{ secrets.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate

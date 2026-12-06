@@ -188,7 +188,12 @@ Versions come from git tags ([MinVer](https://github.com/adamralph/minver)). To 
 git tag v2.0.0 && git push origin v2.0.0
 ```
 
-The Release workflow then tests and packs, and pushes `BlazorMVU` and `BlazorMVU.Templates` to NuGet.org. It needs the `NUGET_API_KEY` repository secret. Untagged builds get a `-preview` version.
+The Release workflow then tests and packs, and pushes `BlazorMVU` and `BlazorMVU.Templates` to NuGet.org with [Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing): no API key is stored, GitHub's OIDC token is exchanged for a short-lived one. It needs, once:
+
+- a trusted publishing policy on nuget.org for `Atypical-Consulting/BlazorMVU` and the workflow file `release.yml`
+- the `NUGET_USER` repository secret, set to the nuget.org profile name that owns the policy
+
+Untagged builds get a `-preview` version.
 
 ---
 
