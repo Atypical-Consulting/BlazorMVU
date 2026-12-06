@@ -56,16 +56,16 @@ public readonly struct MvuResult<T>
     /// Maps the success value using the provided function.
     /// </summary>
     public MvuResult<TNew> Map<TNew>(Func<T, TNew> mapper) =>
-        IsSuccess && Value is not null
-            ? MvuResult<TNew>.Success(mapper(Value))
+        IsSuccess
+            ? MvuResult<TNew>.Success(mapper(Value!))
             : MvuResult<TNew>.Failure(Error);
 
     /// <summary>
     /// Flat maps the success value using the provided function.
     /// </summary>
     public MvuResult<TNew> Bind<TNew>(Func<T, MvuResult<TNew>> binder) =>
-        IsSuccess && Value is not null
-            ? binder(Value)
+        IsSuccess
+            ? binder(Value!)
             : MvuResult<TNew>.Failure(Error);
 
     /// <summary>
@@ -80,8 +80,8 @@ public readonly struct MvuResult<T>
     public TResult Match<TResult>(
         Func<T, TResult> onSuccess,
         Func<Exception?, TResult> onFailure) =>
-        IsSuccess && Value is not null
-            ? onSuccess(Value)
+        IsSuccess
+            ? onSuccess(Value!)
             : onFailure(Error);
 
     /// <summary>
@@ -91,8 +91,8 @@ public readonly struct MvuResult<T>
         Action<T> onSuccess,
         Action<Exception?> onFailure)
     {
-        if (IsSuccess && Value is not null)
-            onSuccess(Value);
+        if (IsSuccess)
+            onSuccess(Value!);
         else
             onFailure(Error);
     }
