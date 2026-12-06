@@ -1,0 +1,28 @@
+name: Release
+
+# Push a vX.Y.Z tag to publish BlazorMVU and BlazorMVU.Templates to NuGet.org.
+# Needs the NUGET_API_KEY repository secret.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Test and pack
+        run: dotnet run build.cs -- test pack
+
+      - name: Push to NuGet.org
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key "${{ secrets.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate

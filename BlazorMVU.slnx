@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BlazorMVU.Core/BlazorMVU.Core.csproj" />
+    <Project Path="src/BlazorMVU.Demo/BlazorMVU.Demo.csproj" />
+    <Project Path="src/BlazorMVU.Templates/BlazorMVU.Templates.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="src/BlazorMVU.Tests/BlazorMVU.Tests.csproj" />
+  </Folder>
+</Solution>
