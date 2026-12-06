@@ -1,10 +1,12 @@
-# BlazorMVU [![Sparkline](https://stars.medv.io/Atypical-Consulting/BlazorMVU.svg)](https://stars.medv.io/Atypical-Consulting/BlazorMVU)
+![BlazorMVU banner](.github/banner.png)
+
+# BlazorMVU
 A Model-View-Update (MVU) pattern implementation for Blazor.
 ---
 
 [![Atypical-Consulting - BlazorMVU](https://img.shields.io/static/v1?label=Atypical-Consulting&message=BlazorMVU&color=blue&logo=github)](https://github.com/Atypical-Consulting/BlazorMVU "Go to GitHub repo")
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![.NET 10](https://img.shields.io/badge/.NET-10.0-purple?logo=dotnet)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+[![.NET 11](https://img.shields.io/badge/.NET-11.0-purple?logo=dotnet)](https://dotnet.microsoft.com/en-us/download/dotnet/11.0)
 [![stars - BlazorMVU](https://img.shields.io/github/stars/Atypical-Consulting/BlazorMVU?style=social)](https://github.com/Atypical-Consulting/BlazorMVU)
 [![forks - BlazorMVU](https://img.shields.io/github/forks/Atypical-Consulting/BlazorMVU?style=social)](https://github.com/Atypical-Consulting/BlazorMVU)
 
@@ -12,7 +14,7 @@ A Model-View-Update (MVU) pattern implementation for Blazor.
 [![issues - BlazorMVU](https://img.shields.io/github/issues/Atypical-Consulting/BlazorMVU)](https://github.com/Atypical-Consulting/BlazorMVU/issues)
 [![GitHub pull requests](https://img.shields.io/github/issues-pr/Atypical-Consulting/BlazorMVU)](https://github.com/Atypical-Consulting/BlazorMVU/pulls)
 [![GitHub contributors](https://img.shields.io/github/contributors/Atypical-Consulting/BlazorMVU)](https://github.com/Atypical-Consulting/BlazorMVU/graphs/contributors)
-[![GitHub last commit](https://img.shields.io/github/last-commit/Atypical-Consulting/BlazorMVU)](https://github.com/Atypical-Consulting/BlazorMVU/commits/master)
+[![GitHub last commit](https://img.shields.io/github/last-commit/Atypical-Consulting/BlazorMVU)](https://github.com/Atypical-Consulting/BlazorMVU/commits/main)
 
 ---
 
@@ -90,28 +92,29 @@ By reducing the complexity associated with state management and UI updates, deve
 * Parent-Child communication patterns
 
 ### Testing
-* Unit tests using BUnit and xUnit v3
+* Component tests with bUnit and xUnit v3, running on Microsoft.Testing.Platform
 * Shouldly assertions
 
 ## Tech Stack
 
 | Layer | Technology |
 |-------|-----------|
-| Runtime | .NET 9.0 (SDK 10.0) |
-| UI Framework | Blazor (Razor Components) |
-| Language | C# 12 |
-| Testing | xUnit v3 + bUnit + Shouldly |
-| Build | Nuke Build |
+| Runtime | .NET 11 (SDK 11.0.100+) |
+| UI Framework | Blazor WebAssembly (AOT-compiled on publish) |
+| Language | C# 15 |
+| Testing | xUnit v3 + bUnit + Shouldly on Microsoft.Testing.Platform |
+| Build | `dotnet` CLI, Nuke Build |
+| Hosting | GitHub Pages |
 
 ## Roadmap
 
-BlazorMVU is actively maintained and targeting **.NET 10** (already running on SDK 10.0.x). Upcoming improvements:
+BlazorMVU runs on **.NET 11**. Next on the list:
 
-- **NuGet Package** — Publish `Atypical-Consulting.BlazorMVU` to NuGet.org for easy installation
-- **Source Generator** — Auto-generate boilerplate for `Update` dispatch tables
-- **DevTools Integration** — Browser extension for time-travel debugging visualization
-- **Blazor United** — Full support for Blazor Web App (SSR + interactive) hybrid rendering modes
-- **Performance Benchmarks** — BenchmarkDotNet suite comparing MVU vs standard Blazor component patterns
+- **NuGet packages**: publish `BlazorMVU` and `BlazorMVU.Templates` to NuGet.org (neither is published yet)
+- **Browser subscriptions**: real JS interop behind `Sub.OnKeyDown`, `Sub.OnWindowResize` and the other browser subscriptions, which are declared but not wired yet
+- **Library tests**: unit tests for `Cmd`, `Sub`, middleware, time travel and persistence, not only for the demo components
+- **Blazor Web App support**: render modes (SSR + interactive) and prerendering
+- **DevTools**: a visual time-travel panel for the demo
 
 > **Want to contribute?** Pick any roadmap item and open a PR. See [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines.
 
@@ -119,31 +122,46 @@ BlazorMVU is actively maintained and targeting **.NET 10** (already running on S
 
 ![Alt](https://repobeats.axiom.co/api/embed/26eb4f8ccaa87d22a857066599225c9f542a4070.svg "Repobeats analytics image")
 
+[![Star history](https://api.star-history.com/svg?repos=Atypical-Consulting/BlazorMVU&type=Date)](https://star-history.com/#Atypical-Consulting/BlazorMVU&Date)
+
 ## Installation
 
-Clone the repository and build the project:
+> [!NOTE]
+> The `BlazorMVU` and `BlazorMVU.Templates` packages are not on NuGet.org yet. Until they are, build from source.
+
+Requirements: [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) (11.0.100 or later).
 
 ```bash
-git clone https://github.com/Atypical-Consulting/BlazorMvu.git
-cd BlazorMvu
+git clone https://github.com/Atypical-Consulting/BlazorMVU.git
+cd BlazorMVU
 dotnet build
+dotnet run --project src/BlazorMVU.Demo
 ```
 
-### Using the Template
+To reference the library from your own app, add a project reference to `src/BlazorMVU.Core/BlazorMVU.Core.csproj`.
 
-Install the template:
+### Publishing the demo
+
+The demo is AOT-compiled in `Release`, which needs the WebAssembly build tools:
 
 ```bash
-dotnet new install BlazorMVU.Templates
+dotnet workload install wasm-tools
+dotnet publish src/BlazorMVU.Demo -c Release -o public
 ```
 
-Create a new project:
+The GitHub Pages workflow (`.github/workflows/gh-pages.yml`) does exactly this on every push to `main`.
+
+### Using the template
+
+The template can be packed and installed locally:
 
 ```bash
+dotnet pack src/BlazorMVU.Templates -o ./artifacts
+dotnet new install ./artifacts/BlazorMVU.Templates.1.0.0.nupkg
 dotnet new blazormvu -n MyApp
-cd MyApp
-dotnet run
 ```
+
+The generated project references the `BlazorMVU` package, so it will only restore once that package is published (or once you point it at a local feed).
 
 ## Usage
 
@@ -195,6 +213,11 @@ For components that need side effects, inherit from `MvuComponent<TModel, TMsg>`
     public record FetchData : Msg;
     public record DataReceived(MvuResult<string> Result) : Msg;
   }
+
+  // Init() and Update() are abstract and must exist, even when the
+  // *WithCmd overloads below do the real work
+  protected override Model Init() => new(null, false, null);
+  protected override Model Update(Msg msg, Model model) => UpdateWithCmd(msg, model).Model;
 
   // Return both model and command
   protected override (Model, Cmd<Msg>) InitWithCmd()
@@ -329,7 +352,9 @@ BlazorMVU/
 │   │   ├── Components/          # Example MVU components (Counter, Todo, etc.)
 │   │   ├── Pages/               # Demo pages
 │   │   └── wwwroot/             # Static assets
-│   └── BlazorMVU.Tests/         # Unit tests (xUnit v3 + bUnit)
+│   ├── BlazorMVU.Templates/     # Packs templates/ into a dotnet new template package
+│   └── BlazorMVU.Tests/         # Component tests (xUnit v3 + bUnit)
+├── templates/blazormvu/         # Source of the `dotnet new blazormvu` template
 ├── build/                       # Nuke build scripts
 ├── assets/                      # Documentation images
 └── BlazorMVU.sln               # Solution file
@@ -337,7 +362,7 @@ BlazorMVU/
 
 ## Running the Tests
 
-Tests are located in the `BlazorMvu.Tests project`. You can run them using the .NET Core CLI:
+Tests live in `src/BlazorMVU.Tests`. They use xUnit v3 on Microsoft.Testing.Platform, enabled in `global.json`, so a plain `dotnet test` from the repository root runs them:
 
 ```bash
 dotnet test
