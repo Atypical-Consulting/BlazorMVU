@@ -2,29 +2,32 @@
 <html lang="en">
 
 <head>
-    <meta charset="utf-8"/>
-    <title>BlazorMVU Demo</title>
-    <base href="/"/>
-    <link href="css/pico.css" rel="stylesheet"/>
-    <link href="css/app.css" rel="stylesheet"/>
-
-    <!-- If you add any scoped CSS files, uncomment the following to load them
-    <link href="BlazorApp.DemoMVU.styles.css" rel="stylesheet" /> -->
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BlazorMVU · The Elm architecture for Blazor</title>
+    <base href="/" />
+    <link rel="icon" href="favicon.ico" />
+    <script src="_content/DaisyBlazor.Components/theme-init.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="BlazorMVU.Demo.styles.css" />
 </head>
 
 <body>
-<main class="container">
     <div id="app">
-        <span aria-busy="true">Loading...</span>
+        <div class="min-h-screen grid place-items-center">
+            <span class="loading loading-dots loading-lg" aria-label="Loading"></span>
+        </div>
     </div>
 
-    <div id="blazor-error-ui">
+    <div id="blazor-error-ui" class="alert alert-error fixed bottom-4 right-4 w-auto hidden" role="alert">
         An unhandled error has occurred.
-        <a href="" class="reload">Reload</a>
-        <a class="dismiss">🗙</a>
+        <a href="" class="reload link">Reload</a>
     </div>
-</main>
-<script src="_framework/blazor.webassembly.js"></script>
+    <script src="_framework/blazor.webassembly.js"></script>
 </body>
 
 </html>

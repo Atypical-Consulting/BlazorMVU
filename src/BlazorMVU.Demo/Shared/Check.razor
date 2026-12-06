@@ -1,0 +1,10 @@
+<li class="flex items-center gap-2 @(Ok ? "text-success" : "text-base-content/60")">
+  <Icon Name="@(Ok ? Icons.Material.Filled.Check : Icons.Material.Filled.Close)" Size="Size.Small" />
+  <span>@ChildContent</span>
+  <span class="sr-only">@(Ok ? "(done)" : "(missing)")</span>
+</li>
+
+@code {
+  [Parameter] public bool Ok { get; set; }
+  [Parameter] public RenderFragment? ChildContent { get; set; }
+}

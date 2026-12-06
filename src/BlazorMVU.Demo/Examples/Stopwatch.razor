@@ -1,0 +1,38 @@
+@inherits MvuComponent<Stopwatch.Model, Stopwatch.Msg>
+
+<div class="text-center">
+  <div class="font-mono text-6xl font-bold tabular-nums py-6" role="timer" aria-live="off">@Format(State.Elapsed)</div>
+
+  <div class="flex justify-center gap-2">
+    @if (State.IsRunning)
+    {
+      <Button Color="Color.Warning" StartIcon="@Icons.Material.Filled.Pause" OnClick="@(() => Dispatch(new Msg.Stop(Time.GetUtcNow())))">Stop</Button>
+      <Button Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Flag" OnClick="@(() => Dispatch(new Msg.Lap(Time.GetUtcNow())))">Lap</Button>
+    }
+    else
+    {
+      <Button Color="Color.Primary" StartIcon="@Icons.Material.Filled.PlayArrow" OnClick="@(() => Dispatch(new Msg.Start(Time.GetUtcNow())))">
+        @(State.Elapsed > TimeSpan.Zero ? "Resume" : "Start")
+      </Button>
+      <Button Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Replay" Disabled="@(State.Elapsed == TimeSpan.Zero)" OnClick="@(() => Dispatch(new Msg.Reset()))">Reset</Button>
+    }
+  </div>
+</div>
+
+@if (State.Laps.Count > 0)
+{
+  <table class="table table-sm mt-6">
+    <thead><tr><th>Lap</th><th class="text-right">Split</th><th class="text-right">Total</th></tr></thead>
+    <tbody>
+      @for (var i = State.Laps.Count - 1; i >= 0; i--)
+      {
+        var lap = State.Laps[i];
+        <tr><td>@(i + 1)</td><td class="text-right font-mono">@Format(lap.Split)</td><td class="text-right font-mono">@Format(lap.Total)</td></tr>
+      }
+    </tbody>
+  </table>
+}
+
+@code {
+  private static string Format(TimeSpan t) => t.ToString(@"mm\:ss\.ff");
+}

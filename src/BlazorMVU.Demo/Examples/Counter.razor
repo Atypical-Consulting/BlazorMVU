@@ -1,0 +1,14 @@
+@inherits MvuComponent<int, Counter.Msg>
+
+<div class="flex items-center justify-center gap-4">
+  <Button Variant="Variant.Outlined" OnClick="@(() => Dispatch(Msg.Decrement))" UserAttributes="@Label("Decrement")">−</Button>
+  <output class="text-5xl font-bold tabular-nums min-w-24 text-center" aria-live="polite">@State</output>
+  <Button Color="Color.Primary" OnClick="@(() => Dispatch(Msg.Increment))" UserAttributes="@Label("Increment")">+</Button>
+</div>
+<div class="mt-4 text-center">
+  <Button Variant="Variant.Text" Size="Size.Small" Disabled="@(State == 0)" OnClick="@(() => Dispatch(Msg.Reset))">Reset</Button>
+</div>
+
+@code {
+  private static Dictionary<string, object> Label(string text) => new() { ["aria-label"] = text };
+}

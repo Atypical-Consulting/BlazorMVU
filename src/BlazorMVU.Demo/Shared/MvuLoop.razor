@@ -1,0 +1,10 @@
+@* The MVU loop, drawn with plain HTML so it follows the active theme *@
+<div class="grid grid-cols-2 gap-3 w-full max-w-sm text-center text-sm" aria-label="The MVU loop: the model is rendered by the view, the view sends messages, update returns a new model and commands">
+  <div class="rounded-box bg-primary text-primary-content p-4"><strong>Model</strong><br />immutable record</div>
+  <div class="rounded-box bg-secondary text-secondary-content p-4"><strong>View</strong><br />Razor markup</div>
+  <div class="rounded-box bg-accent text-accent-content p-4"><strong>Update</strong><br />(msg, model) → model</div>
+  <div class="rounded-box bg-neutral text-neutral-content p-4"><strong>Message</strong><br />what happened</div>
+  <div class="col-span-2 rounded-box border border-dashed border-base-content/30 p-3">
+    <strong>Cmd</strong> side effects · <strong>Sub</strong> timers, browser events → new messages
+  </div>
+</div>

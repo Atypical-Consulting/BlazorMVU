@@ -1,0 +1,27 @@
+@implements IDisposable
+
+@if (Theme is not null)
+{
+  <button class="btn btn-ghost btn-square btn-sm" @onclick="Toggle"
+          aria-label="@(Theme.IsDarkMode ? "Switch to the light theme" : "Switch to the dark theme")">
+    <Icon Name="@(Theme.IsDarkMode ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)" Size="Size.Small" />
+  </button>
+}
+
+@code {
+  [CascadingParameter] private ThemeProvider? Theme { get; set; }
+
+  protected override void OnInitialized()
+  {
+    if (Theme is not null) Theme.ThemeChanged += Refresh;
+  }
+
+  private Task Toggle() => Theme!.SetThemeAsync(Theme.IsDarkMode ? "daisyblazor" : "daisyblazor-dark");
+
+  private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+  public void Dispose()
+  {
+    if (Theme is not null) Theme.ThemeChanged -= Refresh;
+  }
+}

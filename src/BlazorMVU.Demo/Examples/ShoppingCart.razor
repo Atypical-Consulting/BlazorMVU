@@ -1,0 +1,89 @@
+@inherits MvuComponent<ShoppingCart.Model, ShoppingCart.Msg>
+
+@if (State.Catalog is CatalogState.Loading)
+{
+  <div class="flex items-center gap-3 py-10 justify-center"><Loading /> Loading products…</div>
+}
+else if (State.Catalog is CatalogState.Failed failed)
+{
+  <Alert Severity="Severity.Error">@failed.Error <Button Size="Size.Small" OnClick="@(() => Dispatch(new Msg.LoadProducts()))">Retry</Button></Alert>
+}
+else
+{
+  <div class="grid gap-6 md:grid-cols-2">
+    <section aria-label="Products">
+      <h3 class="font-semibold mb-2">Products</h3>
+      <ul class="list bg-base-200 rounded-box">
+        @foreach (var product in State.Products)
+        {
+          <li class="list-row items-center" @key="product.Id">
+            <div>
+              <div>@product.Name</div>
+              <div class="text-xs text-base-content/60">@Money(product.Price)</div>
+            </div>
+            <span></span>
+            <Button Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add"
+                    OnClick="@(() => Dispatch(new Msg.Add(product.Id)))" UserAttributes="@Aria($"Add {product.Name}")">Add</Button>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section aria-label="Cart">
+      <h3 class="font-semibold mb-2">Cart <span class="badge badge-primary badge-sm">@State.ItemCount</span></h3>
+
+      @if (State.Order is { } order)
+      {
+        <Alert Severity="Severity.Success">Order @order placed. Thank you!</Alert>
+      }
+
+      @if (State.Lines.Count == 0)
+      {
+        <p class="text-sm text-base-content/60 py-6 text-center">Your cart is empty.</p>
+      }
+      else
+      {
+        <ul class="flex flex-col gap-2">
+          @foreach (var line in State.Lines)
+          {
+            <li class="flex items-center gap-2" @key="line.Product.Id">
+              <span class="flex-1">@line.Product.Name</span>
+              <div class="join">
+                <button class="btn btn-xs join-item" aria-label="@($"Remove one {line.Product.Name}")" @onclick="@(() => Dispatch(new Msg.ChangeQuantity(line.Product.Id, -1)))">−</button>
+                <span class="btn btn-xs join-item no-animation tabular-nums">@line.Quantity</span>
+                <button class="btn btn-xs join-item" aria-label="@($"Add one {line.Product.Name}")" @onclick="@(() => Dispatch(new Msg.ChangeQuantity(line.Product.Id, 1)))">+</button>
+              </div>
+              <span class="w-24 text-right tabular-nums">@Money(line.Total)</span>
+            </li>
+          }
+        </ul>
+
+        <form class="mt-4 flex gap-2" @onsubmit="@(() => Dispatch(new Msg.ApplyCoupon()))" @onsubmit:preventDefault>
+          <TextField Class="flex-1" Dense="true" Placeholder="SAVE10, SAVE20 or FLAT50" Immediate="true" Value="@State.CouponCode"
+                     ValueChanged="@((string? v) => Dispatch(new Msg.CouponCodeChanged(v ?? "")))"
+                     Error="@(State.CouponError is not null)" ErrorText="@State.CouponError"
+                     UserAttributes="@Aria("Coupon code")" />
+          <Button ButtonType="ButtonType.Submit" Loading="@State.CheckingCoupon" Disabled="@(State.CheckingCoupon || State.CouponCode.Trim() == "")">Apply</Button>
+        </form>
+
+        <dl class="mt-4 grid grid-cols-2 gap-1 text-sm">
+          <dt>Subtotal</dt><dd class="text-right tabular-nums">@Money(State.Subtotal)</dd>
+          @if (State.Coupon is { } coupon)
+          {
+            <dt class="text-success">@coupon.Code <button class="link text-xs" @onclick="@(() => Dispatch(new Msg.RemoveCoupon()))">remove</button></dt>
+            <dd class="text-right tabular-nums text-success">−@Money(State.Discount)</dd>
+          }
+          <dt class="font-bold text-base">Total</dt><dd class="text-right tabular-nums font-bold text-base">@Money(State.Total)</dd>
+        </dl>
+
+        <Button Class="mt-4" FullWidth="true" Color="Color.Primary" Loading="@State.CheckingOut" Disabled="@State.CheckingOut"
+                OnClick="@(() => Dispatch(new Msg.Checkout()))">Checkout</Button>
+      }
+    </section>
+  </div>
+}
+
+@code {
+  private static string Money(decimal amount) => amount.ToString("0.00 €", System.Globalization.CultureInfo.InvariantCulture);
+  private static Dictionary<string, object> Aria(string label) => new() { ["aria-label"] = label };
+}
