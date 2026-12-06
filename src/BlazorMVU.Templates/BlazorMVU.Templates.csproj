@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
     <PackageType>Template</PackageType>
     <PackageId>BlazorMVU.Templates</PackageId>
     <Version>1.0.0</Version>
@@ -15,13 +16,12 @@
 
     <IncludeContentInPack>true</IncludeContentInPack>
     <IncludeBuildOutput>false</IncludeBuildOutput>
-    <ContentTargetFolders>content</ContentTargetFolders>
     <NoDefaultExcludes>true</NoDefaultExcludes>
     <NoWarn>$(NoWarn);NU5128</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="templates\**\*" Exclude="templates\**\bin\**;templates\**\obj\**" />
+    <Content Include="..\..\templates\**\*" Exclude="..\..\templates\**\bin\**;..\..\templates\**\obj\**" PackagePath="content" />
     <Compile Remove="**\*" />
   </ItemGroup>
 
