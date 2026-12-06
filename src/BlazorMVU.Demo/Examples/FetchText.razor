@@ -1,0 +1,19 @@
+@inherits MvuComponent<FetchText.Model, FetchText.Msg>
+
+@* The component owns the loading logic; the caller can decide how the state looks (ChildContent). *@
+@((ChildContent ?? DefaultTemplate)(State))
+
+<div class="mt-4">
+  <Button Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Refresh"
+          Disabled="@(State is Model.Loading)" OnClick="@(() => Dispatch(new Msg.Load()))">Load again</Button>
+</div>
+
+@code {
+  private static readonly RenderFragment<Model> DefaultTemplate = state => state switch
+  {
+    Model.Loading => @<div class="flex flex-col gap-2" aria-busy="true"><div class="skeleton h-4 w-full"></div><div class="skeleton h-4 w-4/5"></div><div class="skeleton h-4 w-3/5"></div></div>,
+    Model.Loaded loaded => @<blockquote class="border-l-4 border-primary pl-4 italic">@loaded.Text</blockquote>,
+    Model.Failed failed => @<Alert Severity="Severity.Error">@failed.Error</Alert>,
+    _ => @<span></span>
+  };
+}

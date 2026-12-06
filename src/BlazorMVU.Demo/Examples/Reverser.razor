@@ -1,0 +1,18 @@
+@inherits MvuComponent<Reverser.Model, Reverser.Msg>
+
+<div class="flex flex-col gap-4">
+  <TextField Label="Text" Placeholder="Type something" Immediate="true" Clearable="true"
+             Value="@State.Text" ValueChanged="@((string? text) => Dispatch(new Msg.TextChanged(text ?? "")))" />
+
+  <dl class="stats stats-vertical sm:stats-horizontal bg-base-200">
+    <div class="stat">
+      <dt class="stat-title">Reversed</dt>
+      <dd class="stat-value text-2xl font-mono break-all" data-testid="reversed">@(State.Reversed is "" ? "—" : State.Reversed)</dd>
+    </div>
+    <div class="stat">
+      <dt class="stat-title">Characters</dt>
+      <dd class="stat-value text-2xl">@State.Length</dd>
+      <dd class="stat-desc">@(State.IsPalindrome ? "A palindrome!" : "Not a palindrome")</dd>
+    </div>
+  </dl>
+</div>

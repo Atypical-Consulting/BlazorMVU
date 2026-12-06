@@ -1,0 +1,35 @@
+@inherits MvuComponent<BrowserEvents.Model, BrowserEvents.Msg>
+
+<div class="flex flex-col gap-4">
+  <label class="label cursor-pointer w-fit gap-3">
+    <input type="checkbox" class="toggle toggle-primary" checked="@State.Listening" @onchange="@(() => Dispatch(new Msg.ToggleListening()))" />
+    <span>Listen to browser events</span>
+  </label>
+
+  <dl class="stats stats-vertical sm:stats-horizontal bg-base-200">
+    <div class="stat">
+      <dt class="stat-title">Window</dt>
+      <dd class="stat-value text-2xl tabular-nums">@(State.Size is { } s ? $"{s.Width} × {s.Height}" : "—")</dd>
+      <dd class="stat-desc">Resize the window</dd>
+    </div>
+    <div class="stat">
+      <dt class="stat-title">Tab</dt>
+      <dd class="stat-value text-2xl">@(State.Visible switch { true => "Visible", false => "Hidden", null => "—" })</dd>
+      <dd class="stat-desc">Hidden @State.HiddenCount time(s)</dd>
+    </div>
+    <div class="stat">
+      <dt class="stat-title">Network</dt>
+      <dd class="stat-value text-2xl">@(State.Online switch { true => "Online", false => "Offline", null => "—" })</dd>
+    </div>
+  </dl>
+
+  <div>
+    <div class="text-sm mb-2">Last keys pressed (try typing anywhere on the page):</div>
+    <div class="flex flex-wrap gap-1 min-h-8" aria-live="polite">
+      @foreach (var key in State.Keys)
+      {
+        <Kbd>@(key == " " ? "Space" : key)</Kbd>
+      }
+    </div>
+  </div>
+</div>

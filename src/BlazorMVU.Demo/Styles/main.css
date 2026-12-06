@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+/* daisyUI + themes + the class safelist of the DaisyBlazor components, copied by the package on build */
+@import "../obj/daisyblazor/preset.css";
+
+/* This app's own markup */
+@source "../Examples";
+@source "../Layout";
+@source "../Pages";
+@source "../Shared";
+@source "../App.razor";
+
+@layer base {
+    :root {
+        --font-heading: "Plus Jakarta Sans", "Helvetica Neue", sans-serif;
+    }
+
+    h1, h2, h3, h4, .font-heading {
+        font-family: var(--font-heading);
+    }
+
+    /* FocusOnNavigate moves focus to the page title for screen readers; no ring needed there */
+    h1:focus {
+        outline: none;
+    }
+}

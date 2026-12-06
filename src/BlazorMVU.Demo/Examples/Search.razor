@@ -1,0 +1,42 @@
+@inherits MvuComponent<Search.Model, Search.Msg>
+
+<div class="flex flex-col gap-4">
+  <TextField Label="Search .NET types" Placeholder="Try 'list' or 'task'" Immediate="true" Clearable="true"
+             AdornmentIcon="@Icons.Material.Filled.Search" Adornment="Adornment.Start"
+             Value="@State.Query" ValueChanged="@((string? v) => Dispatch(new Msg.QueryChanged(v ?? "")))" />
+
+  <dl class="stats bg-base-200">
+    <div class="stat py-3"><dt class="stat-title">Keystrokes</dt><dd class="stat-value text-2xl" data-testid="keystrokes">@State.Keystrokes</dd></div>
+    <div class="stat py-3"><dt class="stat-title">Searches sent</dt><dd class="stat-value text-2xl" data-testid="searches">@State.SearchesSent</dd><dd class="stat-desc">after 300 ms of quiet</dd></div>
+  </dl>
+
+  @if (State.Searching)
+  {
+    <div class="flex items-center gap-2 text-sm"><Loading Size="Size.Small" /> Searching…</div>
+  }
+  else if (State.Results.Count > 0)
+  {
+    <ul class="flex flex-wrap gap-2" aria-label="Results">
+      @foreach (var result in State.Results)
+      {
+        <li class="badge badge-lg badge-outline font-mono">@result</li>
+      }
+    </ul>
+  }
+  else if (State.Query.Trim() != "")
+  {
+    <p class="text-sm text-base-content/60">No match.</p>
+  }
+
+  <details class="collapse collapse-arrow bg-base-200" open>
+    <summary class="collapse-title text-sm font-semibold">Middleware log</summary>
+    <div class="collapse-content">
+      <ol class="font-mono text-xs flex flex-col gap-0.5 max-h-48 overflow-y-auto">
+        @foreach (var line in _log.Reverse())
+        {
+          <li>@line</li>
+        }
+      </ol>
+    </div>
+  </details>
+</div>

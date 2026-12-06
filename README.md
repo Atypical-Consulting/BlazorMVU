@@ -24,6 +24,7 @@ A Model-View-Update (MVU) pattern implementation for Blazor.
 * [The Problem](#the-problem)
 * [The Solution](#the-solution)
 * [Features](#features)
+* [The demo](#the-demo)
 * [Tech Stack](#tech-stack)
 * [Roadmap](#roadmap)
 * [Installation](#installation)
@@ -41,7 +42,7 @@ A Model-View-Update (MVU) pattern implementation for Blazor.
 
 **BlazorMVU** is a library that implements the Model-View-Update (MVU) pattern for Blazor. It provides a structured way to organize your Blazor components and manage their state, making your code more understandable and easier to maintain.
 
-![Drag Racing](./assets/blazormvu.png)
+![The BlazorMVU demo](./assets/demo.png)
 
 Demo: This Blazor project is deployed on [GitHub Pages](https://atypical-consulting.github.io/BlazorMVU/)
 
@@ -60,61 +61,59 @@ By reducing the complexity associated with state management and UI updates, deve
 
 ## Features
 
-### Core Features
-* **MVU Pattern Implementation** - Full Model-View-Update architecture for Blazor
-* **SimpleMvuComponent** - Lightweight base class for simple components
-* **MvuComponent** - Full-featured base class with advanced capabilities
+- **One base class.** Inherit `MvuComponent<TModel, TMsg>` and override `Init` and `Update`. Override `InitWithCmd` and `UpdateWithCmd` instead when a step has side effects.
+- **Safe dispatch.** `Dispatch` can be called from any thread. Each update runs alone on the renderer's dispatcher, so no update is lost.
+- **Commands (`Cmd<TMsg>`)** for side effects. They run after the new model is committed, and their token is cancelled when the component goes away:
+  - `Cmd.OfTask`, plus an overload that maps both success and failure to messages
+  - `Cmd.OfMsg`, `Cmd.OfFunc`, `Cmd.OfEffect`
+  - `Cmd.Batch`
+  - `Cmd.Delay`, `Cmd.DelayMsg`
+- **Subscriptions (`Sub<TMsg>`)** for outside events. The component diffs them by key after each update: a timer that is still wanted keeps running, a new one starts, a removed one stops.
+  - `Sub.Timer`, `Sub.Every`, `Sub.Timeout`
+  - `Sub.OnKeyDown`, `Sub.OnKeyUp`, `Sub.OnWindowResize`, `Sub.OnMouseMove`, `Sub.OnVisibilityChange` and `Sub.OnOnlineStatusChange`, all through a small JS module that ships in the package
+  - `Sub.Custom` for anything else
+- **Middleware** around each update. Built in:
+  - `Logger`, `ConsoleLogger`, `Timing`
+  - `Filter`, `ErrorHandler`
+  - `Debounce` and `Throttle`
+  - `Persist`
+- **Time travel.** `EnableTimeTravel` records every state. `TravelTo(i)` shows a past state and pauses subscriptions. Dispatching from there branches the history.
+- **Persistence.** `StatePersistence<TModel>` saves to `localStorage` or `sessionStorage`. Saves are debounced, failures never throw, and serialization uses a source-generated `JsonTypeInfo`.
+- **Prerendering.** Override `PersistPrerenderedState` and the state computed on the server is reused on the client instead of running `Init` again.
+- **Testable.** Timers, delays and middleware read the `TimeProvider` registered in DI, so a test can advance a `FakeTimeProvider`.
+- **Trimming and Native AOT compatible** (`IsTrimmable`, `IsAotCompatible`).
 
-### Advanced Features
-* **Commands (Cmd<TMsg>)** - Declarative side effects handling
-  - `Cmd.OfTask` - Async operations that return messages
-  - `Cmd.OfMsg` - Immediate message dispatch
-  - `Cmd.Batch` - Combine multiple commands
-  - `Cmd.Delay` - Delayed message dispatch
-* **Subscriptions (Sub<TMsg>)** - External event listeners
-  - `Sub.Timer` - Interval-based updates
-  - `Sub.Timeout` - One-time delayed messages
-  - `Sub.Custom` - Custom subscription logic
-* **Middleware** - Dispatch pipeline interceptors
-  - Logging middleware
-  - Timing middleware
-  - Debounce/Throttle middleware
-  - Error handling middleware
-* **Time-Travel Debugging** - Navigate through state history
-* **State Persistence** - localStorage/sessionStorage integration
-* **MvuResult<T>** - Functional result type for error handling
+## The demo
 
-### Demo Components
-* Counter, Text Reverser, Password Form, Todo List
-* Fetch with error handling
-* Stopwatch with subscriptions
-* Shopping Cart with commands and async
-* Parent-Child communication patterns
+The [demo](https://atypical-consulting.github.io/BlazorMVU/) has thirteen examples. Each one shows the running component next to its own source:
 
-### Testing
-* Component tests with bUnit and xUnit v3, running on Microsoft.Testing.Platform
-* Shouldly assertions
+| Group | Examples |
+|---|---|
+| Basics | Counter, text reverser, password form, todo list |
+| Commands | Fetch on init, fetch with errors and retry, shopping cart |
+| Subscriptions | Stopwatch (timer), browser events (keys, resize, tab visibility, network) |
+| Composition | Parent and children |
+| Tooling | Time travel (pixel canvas with a history slider), middleware (debounced search with a live log), persistence (notes that survive a reload) |
+
+The UI is built with [DaisyBlazor](https://github.com/phmatray/daisyblazor) (Tailwind CSS v4 and daisyUI v5) and has light and dark themes.
 
 ## Tech Stack
 
 | Layer | Technology |
 |-------|-----------|
-| Runtime | .NET 11 (SDK 11.0.100+) |
-| UI Framework | Blazor WebAssembly (AOT-compiled on publish) |
+| Runtime | .NET 11 (SDK pinned in `global.json`) |
+| UI | Blazor WebAssembly, AOT-compiled on publish; DaisyBlazor for the demo |
 | Language | C# 15 |
-| Testing | xUnit v3 + bUnit + Shouldly on Microsoft.Testing.Platform |
-| Build | `dotnet` CLI, Nuke Build |
-| Hosting | GitHub Pages |
+| Testing | xUnit v3, bUnit, Shouldly and FakeTimeProvider on Microsoft.Testing.Platform |
+| Build | [Isotope](https://github.com/Atypical-Consulting/Isotope) (`build.cs`), Central Package Management, MinVer |
+| CI/CD | GitHub Actions: CI on every PR, NuGet release on `v*` tags, demo on GitHub Pages |
 
 ## Roadmap
 
-BlazorMVU runs on **.NET 11**. Next on the list:
-
-- **NuGet packages**: publish `BlazorMVU` and `BlazorMVU.Templates` to NuGet.org (neither is published yet)
-- **Browser subscriptions**: real JS interop behind `Sub.OnKeyDown`, `Sub.OnWindowResize` and the other browser subscriptions, which are declared but not wired yet
-- **Library tests**: unit tests for `Cmd`, `Sub`, middleware, time travel and persistence, not only for the demo components
-- **Blazor Web App support**: render modes (SSR + interactive) and prerendering
-- **DevTools**: a visual time-travel panel for the demo
+- **First NuGet release**: tag `v2.0.0` to publish `BlazorMVU` and `BlazorMVU.Templates`
+- **Blazor Web App template**: a `dotnet new` template with interactive render modes and prerendering
+- **Child components**: a helper to embed a child's model and messages in the parent's (`Cmd.Map`, `Sub.Map`)
+- **DevTools panel**: a reusable time-travel panel component instead of the demo's own
 
 > **Want to contribute?** Pick any roadmap item and open a PR. See [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines.
 
@@ -126,251 +125,211 @@ BlazorMVU runs on **.NET 11**. Next on the list:
 
 ## Installation
 
+```bash
+dotnet add package BlazorMVU
+```
+
+Or start a new app from the template:
+
+```bash
+dotnet new install BlazorMVU.Templates
+dotnet new blazormvu -o MyApp
+```
+
 > [!NOTE]
-> The `BlazorMVU` and `BlazorMVU.Templates` packages are not on NuGet.org yet. Until they are, build from source.
-
-Requirements: [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) (11.0.100 or later).
-
-```bash
-git clone https://github.com/Atypical-Consulting/BlazorMVU.git
-cd BlazorMVU
-dotnet build
-dotnet run --project src/BlazorMVU.Demo
-```
-
-To reference the library from your own app, add a project reference to `src/BlazorMVU.Core/BlazorMVU.Core.csproj`.
-
-### Publishing the demo
-
-The demo is AOT-compiled in `Release`, which needs the WebAssembly build tools:
-
-```bash
-dotnet workload install wasm-tools
-dotnet publish src/BlazorMVU.Demo -c Release -o public
-```
-
-The GitHub Pages workflow (`.github/workflows/gh-pages.yml`) does exactly this on every push to `main`.
-
-### Using the template
-
-The template can be packed and installed locally:
-
-```bash
-dotnet pack src/BlazorMVU.Templates -o ./artifacts
-dotnet new install ./artifacts/BlazorMVU.Templates.1.0.0.nupkg
-dotnet new blazormvu -n MyApp
-```
-
-The generated project references the `BlazorMVU` package, so it will only restore once that package is published (or once you point it at a local feed).
+> Version 2.0.0 is the first release published on NuGet.org. Until it is out, build from source: clone the repository and add a project reference to `src/BlazorMVU.Core/BlazorMVU.Core.csproj`.
 
 ## Usage
 
-### Basic Usage
+### A component
 
-For simple components, inherit from `SimpleMvuComponent<TModel, TMsg>`:
+```razor
+@inherits MvuComponent<int, Counter.Msg>
 
-```csharp
-@inherits BlazorMVU.SimpleMvuComponent<int, MvuCounter.Msg>
-
-<div class="grid">
-  <button @onclick="@(() => Dispatch(new Msg.Decrement()))">-</button>
-  <input type="text" value="@State" disabled />
-  <button @onclick="@(() => Dispatch(new Msg.Increment()))">+</button>
-</div>
+<button @onclick="@(() => Dispatch(Msg.Decrement))">−</button>
+<output>@State</output>
+<button @onclick="@(() => Dispatch(Msg.Increment))">+</button>
 
 @code {
-  // Messages using discriminated unions
-  public abstract record Msg
-  {
-    public record Increment : Msg;
-    public record Decrement : Msg;
-  }
+  public enum Msg { Increment, Decrement }
 
   protected override int Init() => 0;
 
-  protected override int Update(Msg msg, int model)
-    => msg switch
-    {
-      Msg.Increment => model + 1,
-      Msg.Decrement => model - 1,
-      _ => model
-    };
-}
-```
-
-### Advanced Usage with Commands
-
-For components that need side effects, inherit from `MvuComponent<TModel, TMsg>`:
-
-```csharp
-@inherits BlazorMVU.MvuComponent<FetchExample.Model, FetchExample.Msg>
-
-@code {
-  public record Model(string? Data, bool IsLoading, string? Error);
-
-  public abstract record Msg
+  protected override int Update(Msg msg, int model) => msg switch
   {
-    public record FetchData : Msg;
-    public record DataReceived(MvuResult<string> Result) : Msg;
-  }
-
-  // Init() and Update() are abstract and must exist, even when the
-  // *WithCmd overloads below do the real work
-  protected override Model Init() => new(null, false, null);
-  protected override Model Update(Msg msg, Model model) => UpdateWithCmd(msg, model).Model;
-
-  // Return both model and command
-  protected override (Model, Cmd<Msg>) InitWithCmd()
-    => (new Model(null, true, null), Cmd.OfMsg<Msg>(new Msg.FetchData()));
-
-  protected override (Model, Cmd<Msg>) UpdateWithCmd(Msg msg, Model model)
-    => msg switch
-    {
-      Msg.FetchData => (
-        model with { IsLoading = true },
-        Cmd.OfTask<Msg>(async ct => {
-          var result = await FetchDataAsync(ct);
-          return new Msg.DataReceived(result);
-        })),
-
-      Msg.DataReceived received => (
-        received.Result.IsSuccess
-          ? model with { Data = received.Result.Value, IsLoading = false }
-          : model with { Error = received.Result.Error?.Message, IsLoading = false },
-        Cmd.None<Msg>()),
-
-      _ => (model, Cmd.None<Msg>())
-    };
+    Msg.Increment => model + 1,
+    Msg.Decrement => model - 1,
+    _ => model
+  };
 }
 ```
 
-### Using Subscriptions
+### Commands
 
-Override the `Subscriptions` method to react to external events:
+Return a command with the new model. Both outcomes of an async call come back as messages:
 
 ```csharp
-protected override Sub<Msg> Subscriptions(Model model)
+public sealed record Model(Forecast? Forecast, bool IsLoading, string? Error);
+
+public abstract record Msg
 {
-  if (model.IsRunning)
-  {
-    // Tick every 100ms while running
-    return Sub.Timer<Msg>(
-      TimeSpan.FromMilliseconds(100),
-      now => new Msg.Tick(now),
-      "timer-id");
-  }
-  return Sub.None<Msg>();
+  public sealed record Fetch : Msg;
+  public sealed record Received(Forecast Forecast) : Msg;
+  public sealed record Failed(string Error) : Msg;
 }
+
+protected override Model Init() => new(null, false, null);
+
+protected override (Model, Cmd<Msg>) UpdateWithCmd(Msg msg, Model model) => msg switch
+{
+  Msg.Fetch when !model.IsLoading => (
+    model with { IsLoading = true, Error = null },
+    Cmd.OfTask<Forecast, Msg>(Api.GetForecastAsync, f => new Msg.Received(f), e => new Msg.Failed(e.Message))),
+  Msg.Received m => (model with { Forecast = m.Forecast, IsLoading = false }, Cmd.None<Msg>()),
+  Msg.Failed m => (model with { IsLoading = false, Error = m.Error }, Cmd.None<Msg>()),
+  _ => (model, Cmd.None<Msg>())
+};
 ```
 
-### Using Middleware
+To start a load with the component, override `InitWithCmd` instead of `Init`.
 
-Add middleware in `OnInitialized`:
+### Subscriptions
+
+Return the subscriptions the current model needs. The timer below runs only while the stopwatch runs. It gets the time in its message, so `Update` stays pure:
+
+```csharp
+protected override Sub<Msg> Subscriptions(Model model) => model.IsRunning
+  ? Sub.Timer<Msg>(TimeSpan.FromMilliseconds(50), now => new Msg.Tick(now), "display")
+  : Sub.None<Msg>();
+```
+
+Browser events work the same way:
+
+```csharp
+protected override Sub<Msg> Subscriptions(Model model) => Sub.Batch(
+  Sub.OnKeyDown<Msg>(key => new Msg.KeyPressed(key)),
+  Sub.OnWindowResize<Msg>((width, height) => new Msg.Resized(width, height)));
+```
+
+### Middleware
 
 ```csharp
 protected override void OnInitialized()
 {
   UseMiddleware(
-    Middleware.ConsoleLogger<Model, Msg>(),
-    Middleware.Timing<Model, Msg>((msg, elapsed) =>
-      Console.WriteLine($"{msg} took {elapsed.TotalMilliseconds}ms"))
-  );
+    Middleware.Debounce<Model, Msg>(TimeSpan.FromMilliseconds(300), msg => msg is Msg.RunSearch, Time),
+    Middleware.ConsoleLogger<Model, Msg>());
 
   base.OnInitialized();
 }
 ```
 
-### Time-Travel Debugging
+A middleware is a function of the dispatch context and `next`. Skip `next()` to drop the message. After `next()` returns, `context.NewModel` holds the updated state.
 
-Enable time-travel debugging via parameter:
-
-```razor
-<MyComponent EnableTimeTravel="true" TimeTravelMaxHistory="50" />
-```
-
-Then access the debugger:
+### Persistence
 
 ```csharp
-// Go back in history
-Debugger?.GoBack();
-RestoreFromDebugger();
+[JsonSerializable(typeof(Model))]
+internal sealed partial class AppJson : JsonSerializerContext;
 
-// Go forward
-Debugger?.GoForward();
-RestoreFromDebugger();
+protected override void OnInitialized()
+{
+  _persistence = new StatePersistence<Model>(JS, "notes", AppJson.Default.Model);
+  UseMiddleware(Middleware.Persist<Model, Msg>(_persistence)); // saves after each change
+  base.OnInitialized();
+}
+
+protected override (Model, Cmd<Msg>) InitWithCmd() => (
+  Model.Empty,
+  Cmd.OfTask<Msg>(async ct => new Msg.Restored(await _persistence!.LoadAsync(ct))));
+```
+
+### Time travel
+
+```razor
+<PixelCanvas EnableTimeTravel="true" TimeTravelMaxHistory="200" />
+```
+
+Inside the component, `Debugger.History` lists every state with the message that produced it. `TravelTo(index)` shows a past state, and `ResumeTimeTravel()` continues from the state on screen. The demo's time-travel example draws its history panel from these.
+
+### Testing
+
+Register a `FakeTimeProvider`. Timers, delays and the timed middleware then advance only when the test says so:
+
+```csharp
+var clock = new FakeTimeProvider();
+Services.AddSingleton<TimeProvider>(clock);
+
+var cut = Render<Stopwatch>();
+cut.Find("button").Click(); // Start
+clock.Advance(TimeSpan.FromSeconds(1));
+
+cut.WaitForAssertion(() => cut.Find("[role=timer]").TextContent.ShouldBe("00:01.00"));
 ```
 
 ## Architecture
 
-The MVU (Model-View-Update) pattern creates a unidirectional data flow:
-
 ```
-                    ┌─────────────────────────────────────┐
-                    │                                     │
-                    ▼                                     │
-              ┌───────────┐                               │
-              │   Model    │  (immutable state)            │
-              └─────┬─────┘                               │
-                    │                                     │
-                    ▼                                     │
-              ┌───────────┐                               │
-              │   View     │  (Blazor Razor component)     │
-              └─────┬─────┘                               │
-                    │ user interaction                     │
-                    ▼                                     │
-              ┌───────────┐                               │
-              │  Message   │  (discriminated union)        │
-              └─────┬─────┘                               │
-                    │                                     │
-                    ▼                                     │
-              ┌───────────┐     ┌───────────┐             │
-              │  Update    │────▶│    Cmd     │─── side ───┘
-              │ (pure fn)  │     │ (effects)  │   effects
-              └───────────┘     └───────────┘  return Msg
+          ┌────────────── Dispatch(msg) ◀──────────────┐
+          ▼                                            │
+   ┌─────────────┐   (msg, model)   ┌──────────────┐   │
+   │ Middleware  │ ───────────────▶ │    Update    │   │
+   │ log/debounce│                 │  (pure fn)   │   │
+   └─────────────┘                  └──────┬───────┘   │
+                                  new model│ + Cmd     │
+                    ┌──────────────────────┼───────────┤
+                    ▼                      ▼           │
+             ┌────────────┐        ┌─────────────┐     │
+             │    View    │        │  Commands   │ ────┤ messages
+             │  (Razor)   │        │ async, delay│     │
+             └────────────┘        └─────────────┘     │
+                                   ┌─────────────┐     │
+             Subscriptions(model) ▶│Subscriptions│ ────┘
+             diffed by key         │timer/browser│
+                                   └─────────────┘
 ```
 
-- **Model** -- An immutable record representing component state
-- **View** -- A Blazor Razor component that renders the model
-- **Message** -- A discriminated union (abstract record) describing what happened
-- **Update** -- A pure function: `(Msg, Model) -> (Model, Cmd<Msg>)`
-- **Cmd** -- Declarative side effects (async, delay, batch) that produce new messages
+- **Model**: an immutable record, the whole state of the component
+- **Message**: what happened, usually an abstract record with one case per event
+- **Update**: `(msg, model) → model`, or `(model, Cmd)` when a side effect is needed
+- **View**: the Razor markup, a function of the model
+- **Cmd**: side effects that report back with messages
+- **Sub**: outside event sources, chosen from the model
 
 ### Project Structure
 
 ```
 BlazorMVU/
+├── build.cs                     # The build: dotnet run build.cs -- test pack
 ├── src/
-│   ├── BlazorMVU.Core/          # Library: base components, commands, subscriptions
-│   │   ├── Cmd.cs               # Command types (OfTask, OfMsg, Batch, Delay)
-│   │   ├── Sub.cs               # Subscription types (Timer, Timeout, Custom)
-│   │   ├── Middleware.cs         # Dispatch pipeline interceptors
-│   │   ├── MvuComponent.cs      # Base component classes
-│   │   ├── MvuResult.cs         # Functional result type
-│   │   ├── StatePersistence.cs   # localStorage/sessionStorage integration
-│   │   └── TimeTravel.cs        # Time-travel debugging support
-│   ├── BlazorMVU.Demo/          # Demo Blazor WebAssembly app
-│   │   ├── Components/          # Example MVU components (Counter, Todo, etc.)
-│   │   ├── Pages/               # Demo pages
-│   │   └── wwwroot/             # Static assets
-│   ├── BlazorMVU.Templates/     # Packs templates/ into a dotnet new template package
-│   └── BlazorMVU.Tests/         # Component tests (xUnit v3 + bUnit)
-├── templates/blazormvu/         # Source of the `dotnet new blazormvu` template
-├── build/                       # Nuke build scripts
-├── assets/                      # Documentation images
-└── BlazorMVU.sln               # Solution file
+│   ├── BlazorMVU.Core/          # The library (NuGet package BlazorMVU)
+│   │   ├── MvuComponent.cs      # Base component: dispatch, commands, subscription diff
+│   │   ├── Cmd.cs, Sub.cs       # Commands and subscriptions
+│   │   ├── Middleware.cs        # Dispatch pipeline and built-in middleware
+│   │   ├── BrowserSubscription.cs, wwwroot/blazormvu.js  # Browser events
+│   │   ├── StatePersistence.cs  # localStorage / sessionStorage
+│   │   ├── TimeTravel.cs        # State history
+│   │   └── MvuResult.cs         # Result type
+│   ├── BlazorMVU.Demo/          # The demo (DaisyBlazor), one example per file pair in Examples/
+│   ├── BlazorMVU.Templates/     # Packs templates/ as BlazorMVU.Templates
+│   └── BlazorMVU.Tests/         # Library and demo tests
+├── templates/blazormvu/         # Source of `dotnet new blazormvu`
+├── Directory.Build.props        # Shared settings and package metadata
+├── Directory.Packages.props     # Package versions
+└── BlazorMVU.slnx
 ```
 
 ## Running the Tests
 
-Tests live in `src/BlazorMVU.Tests`. They use xUnit v3 on Microsoft.Testing.Platform, enabled in `global.json`, so a plain `dotnet test` from the repository root runs them:
-
 ```bash
-dotnet test
+dotnet test                 # or: dotnet run build.cs -- test
 ```
+
+The tests run on Microsoft.Testing.Platform, which `global.json` enables. CI also collects code coverage.
 
 ## Contributing
 
-Contributions are welcome! Please read the [CONTRIBUTION GUIDELINES](https://github.com/Atypical-Consulting/BlazorMVU/blob/main/CONTRIBUTING.md) first.
+Contributions are welcome! Please read the [CONTRIBUTION GUIDELINES](https://github.com/Atypical-Consulting/BlazorMVU/blob/dev/CONTRIBUTING.md) first.
 
 ## License
 

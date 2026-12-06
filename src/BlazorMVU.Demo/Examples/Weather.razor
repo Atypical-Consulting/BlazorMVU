@@ -1,0 +1,30 @@
+@inherits MvuComponent<Weather.Model, Weather.Msg>
+
+<div class="flex flex-col gap-4">
+  <div class="flex items-center gap-3">
+    <Button Color="Color.Primary" Loading="@State.IsLoading" Disabled="@State.IsLoading"
+            StartIcon="@Icons.Material.Filled.Cloud" OnClick="@(() => Dispatch(new Msg.Fetch()))">
+      @(State.IsLoading ? "Loading…" : "Get the forecast")
+    </Button>
+    <span class="text-sm text-base-content/60">One request in three fails, on purpose.</span>
+  </div>
+
+  @if (State.Error is { } error)
+  {
+    <Alert Severity="Severity.Error">
+      <div class="flex flex-wrap items-center gap-3">
+        <span>@error</span>
+        <Button Size="Size.Small" OnClick="@(() => Dispatch(new Msg.Fetch()))">Retry</Button>
+      </div>
+    </Alert>
+  }
+
+  @if (State.Forecast is { } forecast)
+  {
+    <dl class="stats stats-vertical sm:stats-horizontal bg-base-200 @(State.IsLoading ? "opacity-50" : "")">
+      <div class="stat"><dt class="stat-title">Temperature</dt><dd class="stat-value">@forecast.TemperatureC °C</dd></div>
+      <div class="stat"><dt class="stat-title">Humidity</dt><dd class="stat-value">@forecast.Humidity %</dd></div>
+      <div class="stat"><dt class="stat-title">Sky</dt><dd class="stat-value text-2xl">@forecast.Summary</dd></div>
+    </dl>
+  }
+</div>

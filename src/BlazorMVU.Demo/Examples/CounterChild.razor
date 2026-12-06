@@ -1,0 +1,13 @@
+@inherits MvuComponent<CounterChild.Model, CounterChild.Msg>
+
+<article class="card bg-base-100 border border-base-300">
+  <div class="card-body items-center p-4 gap-3">
+    <h4 class="card-title text-sm">Counter @Label</h4>
+    <div class="join">
+      <button class="btn btn-sm join-item" aria-label="@($"Decrement {Label}")" @onclick="@(() => Dispatch(new Msg.Decrement()))">−</button>
+      <output class="btn btn-sm join-item no-animation tabular-nums min-w-14" data-testid="@($"count-{Label}")">@State.Count</output>
+      <button class="btn btn-sm join-item" aria-label="@($"Increment {Label}")" @onclick="@(() => Dispatch(new Msg.Increment()))">+</button>
+    </div>
+    <Button Size="Size.Small" Variant="Variant.Outlined" OnClick="@(() => OnSend.InvokeAsync(State.Count))">Send to parent</Button>
+  </div>
+</article>

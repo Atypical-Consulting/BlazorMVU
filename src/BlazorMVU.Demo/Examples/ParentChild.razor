@@ -1,0 +1,33 @@
+@inherits MvuComponent<ParentChild.Model, ParentChild.Msg>
+
+<section class="rounded-box bg-base-200 p-4 mb-4" aria-label="Parent">
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="flex-1">
+      <div class="text-sm text-base-content/70">Total received from the children</div>
+      <div class="text-3xl font-bold tabular-nums" data-testid="total">@State.Total</div>
+    </div>
+    <div class="join">
+      <input type="number" class="input input-sm join-item w-24" value="@State.ToBroadcast" aria-label="Value to send"
+             @onchange="@(e => Dispatch(new Msg.BroadcastValueChanged(int.TryParse(e.Value?.ToString(), out var v) ? v : 0)))" />
+      <button class="btn btn-sm btn-primary join-item" @onclick="@(() => Dispatch(new Msg.Broadcast()))">Send to all</button>
+    </div>
+  </div>
+</section>
+
+<div class="grid gap-3 sm:grid-cols-3">
+  @foreach (var child in Children)
+  {
+    <CounterChild @key="child.Id" Label="@child.Id" InitialCount="@child.Start" Broadcast="@State.LastBroadcast"
+                  OnSend="@(value => Dispatch(new Msg.ChildSent(child.Id, value)))" />
+  }
+</div>
+
+@if (State.Log.Count > 0)
+{
+  <ol class="mt-4 text-sm flex flex-col gap-1" aria-label="Messages">
+    @foreach (var line in State.Log.Reverse())
+    {
+      <li class="font-mono">@line</li>
+    }
+  </ol>
+}

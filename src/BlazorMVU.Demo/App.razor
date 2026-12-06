@@ -1,12 +1,12 @@
-﻿<Router AppAssembly="@typeof(App).Assembly">
+<Router AppAssembly="@typeof(App).Assembly">
   <Found Context="routeData">
-    <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)"/>
-    <FocusOnNavigate RouteData="@routeData" Selector="h1"/>
+    <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+    <FocusOnNavigate RouteData="@routeData" Selector="h1" />
   </Found>
   <NotFound>
-    <PageTitle>Not found</PageTitle>
+    <PageTitle>Not found · BlazorMVU</PageTitle>
     <LayoutView Layout="@typeof(MainLayout)">
-      <p role="alert">Sorry, there's nothing at this address.</p>
+      <Alert Severity="Severity.Warning">There is nothing at this address. <a class="link" href="">Back to the examples</a>.</Alert>
     </LayoutView>
   </NotFound>
 </Router>

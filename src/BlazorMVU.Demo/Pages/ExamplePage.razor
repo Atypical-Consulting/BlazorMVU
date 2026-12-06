@@ -1,0 +1,62 @@
+@page "/examples/{Slug}"
+
+@if (_example is null)
+{
+  <PageTitle>Not found · BlazorMVU</PageTitle>
+  <Alert Severity="Severity.Warning">No example called "@Slug". <a class="link" href="">See them all</a>.</Alert>
+}
+else
+{
+  <PageTitle>@_example.Title · BlazorMVU</PageTitle>
+
+  <header class="mb-6">
+    <div class="text-sm breadcrumbs"><ul><li><a href="">Examples</a></li><li>@_example.Group</li></ul></div>
+    <h1 class="text-3xl font-bold flex items-center gap-3"><Icon Name="@_example.Icon" Color="Color.Primary" /> @_example.Title</h1>
+    <p class="mt-2 text-base-content/80 max-w-3xl">@_example.Summary</p>
+    <div class="mt-3 flex flex-wrap gap-2">
+      @foreach (var feature in _example.Features)
+      {
+        <span class="badge badge-outline badge-primary font-mono text-xs">@feature</span>
+      }
+    </div>
+  </header>
+
+  <div class="grid gap-6 xl:grid-cols-2 items-start">
+    <section class="card bg-base-100 border border-base-300" aria-label="Live example">
+      <div class="card-body">
+        @* @key re-creates the component when navigating between examples *@
+        <DynamicComponent @key="_example.Slug" Type="@_example.Component" />
+      </div>
+    </section>
+
+    <section class="card bg-base-100 border border-base-300 min-w-0" aria-label="Source code">
+      <div class="card-body p-0">
+        <div role="tablist" class="tabs tabs-border px-4 pt-2">
+          @foreach (var file in _example.Files)
+          {
+            <button role="tab" class="tab font-mono text-xs @(file == _file ? "tab-active" : "")"
+                    aria-selected="@(file == _file)" @onclick="@(() => _file = file)">@file</button>
+          }
+        </div>
+        <pre class="text-xs leading-relaxed bg-base-200 m-4 mt-2 p-4 rounded-box overflow-auto max-h-[70vh]"><code>@ExampleSource.Read(_file)</code></pre>
+        <div class="px-4 pb-4 text-right">
+          <a class="link text-sm" target="_blank" rel="noopener"
+             href="https://github.com/Atypical-Consulting/BlazorMVU/blob/main/src/BlazorMVU.Demo/Examples/@_file">View on GitHub</a>
+        </div>
+      </div>
+    </section>
+  </div>
+}
+
+@code {
+  [Parameter] public string Slug { get; set; } = "";
+
+  private ExampleInfo? _example;
+  private string _file = "";
+
+  protected override void OnParametersSet()
+  {
+    _example = ExampleCatalog.Find(Slug);
+    _file = _example?.Files[0] ?? "";
+  }
+}

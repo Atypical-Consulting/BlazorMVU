@@ -1,0 +1,38 @@
+@page "/"
+
+<PageTitle>BlazorMVU · The Elm architecture for Blazor</PageTitle>
+
+<section class="hero bg-base-100 rounded-box border border-base-300 mb-8">
+  <div class="hero-content flex-col lg:flex-row gap-10 py-10">
+    <div class="max-w-xl">
+      <h1 class="text-4xl font-bold">State you can read top to bottom.</h1>
+      <p class="py-4 text-base-content/80">
+        BlazorMVU brings the Model-View-Update architecture to Blazor. A component holds one immutable
+        <strong>model</strong>, the <strong>view</strong> renders it, and every change goes through a pure
+        <strong>update</strong> function. Side effects are <strong>commands</strong>, external events are
+        <strong>subscriptions</strong>.
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <a class="btn btn-primary" href="examples/counter">Start with the counter</a>
+        <a class="btn btn-ghost" href="https://github.com/Atypical-Consulting/BlazorMVU#usage" target="_blank" rel="noopener">Read the guide</a>
+      </div>
+    </div>
+    <MvuLoop />
+  </div>
+</section>
+
+@foreach (var group in ExampleCatalog.Groups)
+{
+  <h2 class="text-xl font-bold mb-3 mt-6">@group.Key</h2>
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    @foreach (var example in group)
+    {
+      <a href="@example.Href" class="card bg-base-100 border border-base-300 hover:border-primary transition-colors">
+        <div class="card-body p-5">
+          <h3 class="card-title text-base"><Icon Name="@example.Icon" Color="Color.Primary" Size="Size.Small" /> @example.Title</h3>
+          <p class="text-sm text-base-content/70">@example.Summary</p>
+        </div>
+      </a>
+    }
+  </div>
+}

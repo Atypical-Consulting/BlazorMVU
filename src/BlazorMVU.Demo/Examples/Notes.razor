@@ -1,0 +1,29 @@
+@inherits MvuComponent<Notes.Model, Notes.Msg>
+
+@if (!State.Loaded)
+{
+  <div class="flex items-center gap-2 py-6 justify-center"><Loading /> Loading your notes…</div>
+}
+else
+{
+  <form class="flex gap-2" @onsubmit="@(() => Dispatch(new Msg.Add()))" @onsubmit:preventDefault>
+    <TextField Class="flex-1" Placeholder="Write a note" Immediate="true" Value="@State.Draft"
+               ValueChanged="@((string? v) => Dispatch(new Msg.DraftChanged(v ?? "")))"
+               UserAttributes="@(new Dictionary<string, object> { ["aria-label"] = "New note" })" />
+    <Button ButtonType="ButtonType.Submit" Color="Color.Primary" Disabled="@(State.Draft.Trim() == "")">Save</Button>
+  </form>
+
+  <ul class="mt-4 flex flex-col gap-2">
+    @foreach (var note in State.Items)
+    {
+      <li class="rounded-box bg-warning/20 border border-warning/40 p-3 flex items-start gap-2" @key="note.Id">
+        <span class="flex-1 whitespace-pre-wrap">@note.Text</span>
+        <IconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Title="Delete this note" OnClick="@(() => Dispatch(new Msg.Delete(note.Id)))" />
+      </li>
+    }
+  </ul>
+
+  <Alert Class="mt-4" Severity="Severity.Info" Dense="true">
+    Saved in <code>localStorage</code> under <code>@_persistence?.Key</code>. Reload the page: your notes are still here.
+  </Alert>
+}

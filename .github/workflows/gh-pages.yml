@@ -1,32 +1,34 @@
-name: github pages
+name: GitHub Pages
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gh-pages
+  cancel-in-progress: true
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      # Checkout the code
-      - uses: actions/checkout@v6
-
-      # Install .NET Core SDK
-      - name: Setup .NET Core
-        uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@v7
         with:
-          dotnet-version: 11.0.x
-          
-      # Install .NET Wasm-Tools
-      - name: Install .NET WebAssembly Tools
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Install WebAssembly tools (AOT)
         run: dotnet workload install wasm-tools
 
-      # Publish the site
       - name: Publish
-        run: dotnet publish src/BlazorMVU.Demo/BlazorMVU.Demo.csproj -c:Release -o:public -p:GHPages=true
+        run: dotnet run build.cs -- publish-demo
 
-      # Deploy the site
       - name: Deploy
         uses: peaceiris/actions-gh-pages@v4
         with:

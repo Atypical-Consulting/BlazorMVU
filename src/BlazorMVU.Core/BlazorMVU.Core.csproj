@@ -1,27 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>BlazorMVU</RootNamespace>
-
-    <!-- NuGet Package Properties -->
+    <IsPackable>true</IsPackable>
     <PackageId>BlazorMVU</PackageId>
-    <Version>1.0.0</Version>
-    <Authors>Atypical Consulting</Authors>
-    <Company>Atypical Consulting SRL</Company>
-    <Description>A library implementing the Model-View-Update (MVU/Elm) pattern for Blazor with support for commands, subscriptions, middleware, and time-travel debugging.</Description>
-    <PackageTags>blazor;mvu;elm;functional;state-management</PackageTags>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <RepositoryUrl>https://github.com/Atypical-Consulting/BlazorMVU</RepositoryUrl>
-    <RepositoryType>git</RepositoryType>
+    <Description>The Model-View-Update (Elm) architecture for Blazor: commands, subscriptions, middleware, time-travel debugging and state persistence.</Description>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsTrimmable>true</IsTrimmable>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
-    <PackageReference Include="Microsoft.JSInterop" Version="11.0.0" />
+    <SupportedPlatform Include="browser" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="BlazorMVU.Tests" />
   </ItemGroup>
 
 </Project>

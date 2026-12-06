@@ -1,18 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>true</IsPackable>
     <PackageType>Template</PackageType>
     <PackageId>BlazorMVU.Templates</PackageId>
-    <Version>1.0.0</Version>
     <Title>BlazorMVU Project Templates</Title>
-    <Authors>Atypical Consulting</Authors>
-    <Company>Atypical Consulting SRL</Company>
-    <Description>Project templates for creating Blazor applications using the Model-View-Update (MVU) pattern with BlazorMVU.</Description>
-    <PackageTags>blazor;mvu;elm;functional;state-management;template;dotnet-new</PackageTags>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <RepositoryUrl>https://github.com/Atypical-Consulting/BlazorMVU</RepositoryUrl>
-    <RepositoryType>git</RepositoryType>
+    <Description>dotnet new template for a Blazor WebAssembly app built on the Model-View-Update pattern with BlazorMVU.</Description>
+    <PackageTags>$(PackageTags);template;dotnet-new</PackageTags>
 
     <IncludeContentInPack>true</IncludeContentInPack>
     <IncludeBuildOutput>false</IncludeBuildOutput>
