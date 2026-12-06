@@ -4,7 +4,7 @@
   <div class="flex flex-wrap items-center gap-2">
     @foreach (var color in Palette)
     {
-      <button class="size-7 rounded-full border-2 @(State.Color == color ? "border-base-content scale-110" : "border-transparent") transition-transform"
+      <button class="size-7 rounded-full border-2 @(State.Color == color ? "border-base-content scale-110" : "border-base-content/20") transition-transform"
               style="background:@color" aria-label="@($"Pick {color}")" aria-pressed="@(State.Color == color)"
               @onclick="@(() => Dispatch(new Msg.PickColor(color)))"></button>
     }
@@ -37,7 +37,7 @@
         }
       </div>
 
-      <input type="range" class="range range-primary range-sm" min="0" max="@(debugger.History.Count - 1)" value="@debugger.CurrentIndex"
+      <input type="range" class="range range-primary range-sm w-full" min="0" max="@(debugger.History.Count - 1)" value="@debugger.CurrentIndex"
              aria-label="Position in history" @oninput="@(e => TravelTo(int.Parse(e.Value?.ToString() ?? "0")))" />
       <div class="flex justify-between text-xs text-base-content/60 mt-1">
         <span>Start</span>
@@ -45,9 +45,9 @@
         <span>Now</span>
       </div>
 
-      <div class="flex gap-2 mt-3">
-        <Button Size="Size.Small" StartIcon="@Icons.Material.Filled.Undo" Disabled="@(!debugger.CanGoBack)" OnClick="@(() => TravelTo(debugger.CurrentIndex - 1))">Back</Button>
-        <Button Size="Size.Small" StartIcon="@Icons.Material.Filled.Redo" Disabled="@(!debugger.CanGoForward)" OnClick="@(() => TravelTo(debugger.CurrentIndex + 1))">Forward</Button>
+      <div class="flex flex-wrap gap-2 mt-3">
+        <Button Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Undo" Disabled="@(!debugger.CanGoBack)" OnClick="@(() => TravelTo(debugger.CurrentIndex - 1))">Back</Button>
+        <Button Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Redo" Disabled="@(!debugger.CanGoForward)" OnClick="@(() => TravelTo(debugger.CurrentIndex + 1))">Forward</Button>
         <Button Size="Size.Small" Color="Color.Primary" Disabled="@(!debugger.IsPaused)" OnClick="@ResumeTimeTravel">Continue from here</Button>
       </div>
 

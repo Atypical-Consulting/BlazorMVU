@@ -7,6 +7,6 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
-builder.Services.AddDaisyBlazor();
+builder.Services.AddDaisyBlazor(o => o.DefaultButtonVariant = Variant.Filled);
 
 await builder.Build().RunAsync();
