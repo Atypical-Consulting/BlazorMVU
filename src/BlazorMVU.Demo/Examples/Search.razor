@@ -32,6 +32,10 @@
     <summary class="collapse-title text-sm font-semibold">Middleware log</summary>
     <div class="collapse-content">
       <ol class="font-mono text-xs flex flex-col gap-0.5 max-h-48 overflow-y-auto">
+        @if (_log.Count == 0)
+        {
+          <li class="font-sans text-base-content/60">Type in the search box to watch each message go through the middleware.</li>
+        }
         @foreach (var line in _log.Reverse())
         {
           <li>@line</li>

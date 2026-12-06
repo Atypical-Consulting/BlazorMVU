@@ -8,7 +8,7 @@ public abstract class DemoTestContext : BunitContext
 
     protected DemoTestContext()
     {
-        Services.AddDaisyBlazor();
+        Services.AddDaisyBlazor(o => o.DefaultButtonVariant = DaisyBlazor.Variant.Filled);
         Services.AddSingleton<TimeProvider>(Clock);
         JSInterop.Mode = JSRuntimeMode.Loose;
     }

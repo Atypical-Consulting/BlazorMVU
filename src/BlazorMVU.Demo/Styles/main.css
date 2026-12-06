@@ -24,3 +24,64 @@
         outline: none;
     }
 }
+
+@layer base {
+    ::selection {
+        background: color-mix(in oklch, var(--color-primary) 30%, transparent);
+    }
+
+    pre, .tabs {
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in oklch, var(--color-base-content) 25%, transparent) transparent;
+    }
+}
+
+/* Prism tokens, drawn from the active daisyUI theme. Mixing each hue with base-content
+   darkens it on the light theme and lightens it on the dark one, so contrast holds in both. */
+@layer components {
+    .source {
+        --code-mix: 60%;
+        tab-size: 2;
+    }
+
+    .source .token:is(.comment, .prolog, .doctype, .cdata) {
+        color: color-mix(in oklch, var(--color-base-content) 55%, transparent);
+        font-style: italic;
+    }
+
+    .source .token:is(.punctuation, .operator) {
+        color: color-mix(in oklch, var(--color-base-content) 70%, transparent);
+    }
+
+    .source .token:is(.keyword, .tag, .directive, .boolean) {
+        color: color-mix(in oklch, var(--color-primary) var(--code-mix), var(--color-base-content));
+    }
+
+    .source .token:is(.string, .attr-value, .char, .interpolation-string) {
+        color: color-mix(in oklch, var(--color-success) var(--code-mix), var(--color-base-content));
+    }
+
+    .source .token:is(.class-name, .namespace, .builtin, .return-type, .type-expression) {
+        color: color-mix(in oklch, var(--color-secondary) var(--code-mix), var(--color-base-content));
+    }
+
+    .source .token:is(.attr-name, .function, .property) {
+        color: color-mix(in oklch, var(--color-accent) var(--code-mix), var(--color-base-content));
+    }
+
+    .source .token:is(.number, .constant) {
+        color: color-mix(in oklch, var(--color-warning) var(--code-mix), var(--color-base-content));
+    }
+
+    /* Razor's @ transitions and C# islands inside markup */
+    .source .token.delimiter,
+    .source .token.razor-comment {
+        color: color-mix(in oklch, var(--color-primary) var(--code-mix), var(--color-base-content));
+        font-weight: 600;
+    }
+}
+
+/* Prism names Razor code blocks "block"; unlayered so it beats Tailwind's .block utility (display: block) */
+.source .token.block {
+    display: inline;
+}

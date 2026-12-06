@@ -1,4 +1,6 @@
 @page "/examples/{Slug}"
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
 
 @if (_example is null)
 {
@@ -31,14 +33,15 @@ else
 
     <section class="card bg-base-100 border border-base-300 min-w-0" aria-label="Source code">
       <div class="card-body p-0">
-        <div role="tablist" class="tabs tabs-border px-4 pt-2">
+        <div role="tablist" class="tabs tabs-border flex-nowrap overflow-x-auto px-4 pt-2">
           @foreach (var file in _example.Files)
           {
-            <button role="tab" class="tab font-mono text-xs @(file == _file ? "tab-active" : "")"
+            <button role="tab" class="tab shrink-0 font-mono text-xs @(file == _file ? "tab-active" : "")"
                     aria-selected="@(file == _file)" @onclick="@(() => _file = file)">@file</button>
           }
         </div>
-        <pre class="text-xs leading-relaxed bg-base-200 m-4 mt-2 p-4 rounded-box overflow-auto max-h-[70vh]"><code>@ExampleSource.Read(_file)</code></pre>
+        @* @key gives each file a fresh element: Prism rewrites the <code> content outside Blazor's diff *@
+        <pre @key="_file" tabindex="0" aria-label="@_file" class="source text-xs leading-relaxed bg-base-200 m-4 mt-2 p-4 rounded-box overflow-auto max-h-[70vh]"><code @ref="_code" class="language-@(_file.EndsWith(".cs") ? "csharp" : "cshtml")">@ExampleSource.Read(_file)</code></pre>
         <div class="px-4 pb-4 text-right">
           <a class="link text-sm" target="_blank" rel="noopener"
              href="https://github.com/Atypical-Consulting/BlazorMVU/blob/main/src/BlazorMVU.Demo/Examples/@_file">View on GitHub</a>
@@ -53,10 +56,26 @@ else
 
   private ExampleInfo? _example;
   private string _file = "";
+  private string? _highlighted;
+  private ElementReference _code;
 
   protected override void OnParametersSet()
   {
     _example = ExampleCatalog.Find(Slug);
     _file = _example?.Files[0] ?? "";
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (_example is null || _highlighted == _file) return;
+    _highlighted = _file;
+    try
+    {
+      await JS.InvokeVoidAsync("highlightCode", _code);
+    }
+    catch (JSException)
+    {
+      // Highlighting is cosmetic: the plain source stays readable
+    }
   }
 }
