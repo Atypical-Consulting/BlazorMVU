@@ -106,11 +106,11 @@ The UI is built with [DaisyBlazor](https://github.com/phmatray/daisyblazor) (Tai
 | Language | C# 15 |
 | Testing | xUnit v3, bUnit, Shouldly and FakeTimeProvider on Microsoft.Testing.Platform |
 | Build | [Isotope](https://github.com/Atypical-Consulting/Isotope) (`build.cs`), Central Package Management, MinVer |
-| CI/CD | GitHub Actions: CI on every PR, NuGet release on `v*` tags, demo on GitHub Pages |
+| CI/CD | GitHub Actions: CI on every PR, NuGet release by release-please, demo on GitHub Pages |
 
 ## Roadmap
 
-- **First NuGet release**: tag `v2.0.0` to publish `BlazorMVU` and `BlazorMVU.Templates`
+- **First NuGet release**: merge the release-please PR for `v2.0.0` to publish `BlazorMVU` and `BlazorMVU.Templates`
 - **Blazor Web App template**: a `dotnet new` template with interactive render modes and prerendering
 - **Child components**: a helper to embed a child's model and messages in the parent's (`Cmd.Map`, `Sub.Map`)
 - **DevTools panel**: a reusable time-travel panel component instead of the demo's own

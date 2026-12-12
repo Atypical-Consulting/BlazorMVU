@@ -1,24 +1,48 @@
 name: Release
 
-# Push a vX.Y.Z tag to publish BlazorMVU and BlazorMVU.Templates to NuGet.org.
-# Uses NuGet Trusted Publishing: no stored API key. GitHub's OIDC token is exchanged for a
-# short-lived key. Needs a trusted publishing policy on nuget.org for this repository and
-# workflow (release.yml), and the NUGET_USER secret set to the nuget.org profile name.
+# release-please (docs/adr/0003-release-with-release-please.md) keeps a release PR open on main from
+# Conventional Commits. Merging it tags vX.Y.Z, and MinVer reads the package version from that tag.
+# Publishing runs in this same run: a tag created with GITHUB_TOKEN never fires `on: push: tags`.
+# NuGet Trusted Publishing (OIDC, no stored API key): the nuget.org policy names this file, so keep
+# the name release.yml. Needs the NUGET_USER secret set to the nuget.org profile name.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
 
 permissions:
   contents: read
-  id-token: write # OIDC token for NuGet Trusted Publishing
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  publish:
+  release-please:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+        with:
+          target-branch: main
+
+  publish:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC token for NuGet Trusted Publishing
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          fetch-depth: 0 # MinVer reads the version from the tag
 
       - uses: actions/setup-dotnet@v6
         with:
