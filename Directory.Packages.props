@@ -3,6 +3,8 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <AspNetCoreVersion>11.0.0</AspNetCoreVersion>
+    <!-- The net10.0 leg of the libraries (docs/adr/0001) builds against ASP.NET Core 10. -->
+    <AspNetCoreVersion Condition="'$(TargetFramework)' == 'net10.0'">10.0.16</AspNetCoreVersion>
   </PropertyGroup>
 
   <ItemGroup>

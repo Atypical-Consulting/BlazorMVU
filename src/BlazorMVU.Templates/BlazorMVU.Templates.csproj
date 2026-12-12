@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <!-- A published library: net10.0 (LTS) + net11.0, per docs/adr/0001-target-net-11.md. The empty
+         TargetFramework clears the single net11.0 inherited from Directory.Build.props. -->
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <IsPackable>true</IsPackable>
     <PackageType>Template</PackageType>
     <PackageId>BlazorMVU.Templates</PackageId>
