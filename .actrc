@@ -1,0 +1,3 @@
+-P ubuntu-latest=catthehacker/ubuntu:act-latest
+# catthehacker act images ship without libicu; GitHub runners have it. Local runs only.
+--env DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1

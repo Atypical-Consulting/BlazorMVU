@@ -1,0 +1,6 @@
+{
+  "pull_request": {
+    "base": { "ref": "dev" },
+    "head": { "ref": "chore/adr-conformance" }
+  }
+}
