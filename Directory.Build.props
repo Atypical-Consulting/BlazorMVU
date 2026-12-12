@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsPackable>false</IsPackable>
+    <Deterministic>true</Deterministic>
 
     <!-- Package metadata, used by the packable projects (BlazorMVU.Core, BlazorMVU.Templates) -->
     <Authors>Atypical Consulting</Authors>
