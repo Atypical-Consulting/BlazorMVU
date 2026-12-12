@@ -182,13 +182,9 @@ docs: add time-travel debugging tutorial
 
 ## Releasing
 
-Versions come from git tags ([MinVer](https://github.com/adamralph/minver)). To release, a maintainer pushes a `vX.Y.Z` tag on `main`:
+Releases are cut by [release-please](https://github.com/googleapis/release-please) ([ADR 0003](docs/adr/0003-release-with-release-please.md)). On every push to `main`, the Release workflow keeps a release PR open that bumps the version from the Conventional Commits since the last release and updates `CHANGELOG.md`. The first release is `v2.0.0`. Merging that PR tags `vX.Y.Z`, and versions come from that tag ([MinVer](https://github.com/adamralph/minver)).
 
-```bash
-git tag v2.0.0 && git push origin v2.0.0
-```
-
-The Release workflow then tests and packs, and pushes `BlazorMVU` and `BlazorMVU.Templates` to NuGet.org with [Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing): no API key is stored, GitHub's OIDC token is exchanged for a short-lived one. It needs, once:
+The same workflow run then tests and packs, and pushes `BlazorMVU` and `BlazorMVU.Templates` to NuGet.org with [Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing): no API key is stored, GitHub's OIDC token is exchanged for a short-lived one. It needs, once:
 
 - a trusted publishing policy on nuget.org for `Atypical-Consulting/BlazorMVU` and the workflow file `release.yml`
 - the `NUGET_USER` repository secret, set to the nuget.org profile name that owns the policy

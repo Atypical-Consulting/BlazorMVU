@@ -407,3 +407,6 @@ src/BlazorMVU.Demo/wwwroot/css/app.css
 # JetBrains
 .idea/
 TestResults/
+
+# local-ci (act) secrets: never commit
+.secrets
