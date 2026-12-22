@@ -12,6 +12,12 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsTrimmable>true</IsTrimmable>
     <IsAotCompatible>true</IsAotCompatible>
+    <!-- docs/adr/0044: compares the package's target frameworks. After the first release, set
+         PackageValidationBaseVersion to it so the pack also catches breaking changes. -->
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <!-- docs/adr/0045. Set here, not in Directory.Build.props: BlazorMVU.Templates ships no assembly, so it has no symbols. -->
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
 
   <ItemGroup>
